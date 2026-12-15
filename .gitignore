@@ -1,0 +1,16 @@
+# Unreal Engine
+game/Binaries/
+game/Intermediate/
+game/Saved/
+game/DerivedDataCache/
+game/Build/
+game/.vs/
+game/*.xcworkspace
+game/*.xcodeproj
+game/Plugins/*/Binaries/
+game/Plugins/*/Intermediate/
+# Server
+server/node_modules/
+server/.env
+# Sistema
+.DS_Store
