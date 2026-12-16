@@ -21629,7 +21629,18 @@ uniform float uTime; uniform vec3 uWind;`).replace("#include <begin_vertex>", `#
     let n = [1024, 2048, 2048, 4096, 4096][e];
     this.sun.castShadow = !0, this.sun.shadow.mapSize.set(n, n);
     let r = this.sun.shadow.camera;
-    r.left = -110, r.right = 110, r.top = 110, r.bottom = -110, r.near = 10, r.far = 500, this.sun.shadow.bias = -4e-4, this.sun.shadow.normalBias = .04, this.scene.fog = new gn(14998986, 32, 305), this.setupComposer(), this.resize(), addEventListener("resize", () => this.resize())
+    r.left = -110, r.right = 110, r.top = 110, r.bottom = -110, r.near = 10, r.far = 500, this.sun.shadow.bias = -4e-4, this.sun.shadow.normalBias = .04, this.scene.fog = new gn(14998986, 32, 305), this.setupComposer(), this.resize(), (() => {
+     let q = 0,
+      go = () => {
+       q || (q = requestAnimationFrame(() => {
+        q = 0;
+        let w = this.canvas.clientWidth,
+         h = this.canvas.clientHeight;
+        (w !== this.lastW || h !== this.lastH) && (this.lastW = w, this.lastH = h, this.resize())
+       }))
+      };
+     addEventListener("resize", go), addEventListener("orientationchange", go), addEventListener("pageshow", go), document.addEventListener("visibilitychange", () => document.hidden || go()), visualViewport?.addEventListener("resize", go), setTimeout(go, 300)
+    })()
    }
    canvas;
    lens;
@@ -21762,14 +21773,16 @@ uniform float uTime; uniform vec3 uWind;`).replace("#include <begin_vertex>", `#
       H = r.domElement.clientHeight,
       w = Math.round(Xt(Math.min(W, H * 1.6) * .26, 140, 280)),
       h = Math.round(w * .6),
-      x = H > W ? 12 : W - w - 12,
-      top = H > W ? 200 : 56;
+      mp = document.getElementById("map"),
+      mr = mp && !mp.hidden ? mp.getBoundingClientRect() : null,
+      x = H > W ? 12 : mr ? Math.round(mr.right - w) : W - w - 12,
+      top = H > W ? 200 : mr ? Math.round(mr.bottom + 8) : 56;
      Pp.rect = {
       x,
       top,
       w,
       h
-     }, Pp.cam.aspect = w / h, Pp.cam.updateProjectionMatrix(), r.setScissorTest(!0), r.setScissor(x, H - top - h, w, h), r.setViewport(x, H - top - h, w, h), r.render(this.scene, Pp.cam), r.setScissorTest(!1), r.setViewport(0, 0, W, H)
+     }, Pp.cam.aspect = w / h, Pp.cam.updateProjectionMatrix(), Pp.pre?.(), r.setScissorTest(!0), r.setScissor(x, H - top - h, w, h), r.setViewport(x, H - top - h, w, h), r.render(this.scene, Pp.cam), r.setScissorTest(!1), r.setViewport(0, 0, W, H), Pp.post?.()
     }
    }
   };
@@ -23727,6 +23740,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    }
    mossa(t) {
     let e = this.T;
+    this.phase === "invito" && this.aligned(!0) && (this.lastAlT = this.t);
     if (this.phase === "chiamate") {
      let pv = this.callIdx > 0 ? this.hs[this.order[this.callIdx - 1]] : null;
      pv && pv.state === "posizionato" && pv.mem.inT === void 0 && (pv.mem.inT = this.t);
@@ -23893,7 +23907,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    nerv(t, e, base, k, calm) {
     let m = t.mem, prev = m.nPrev ?? t.N, up = t.N - prev;
     up > .004 && (m.stress = Math.min(1, (m.stress ?? 0) + up * 1.4));
-    m.stress = (m.stress ?? 0) * Math.exp(-e / 22);
+    m.stress = (m.stress ?? 0) * Math.exp(-e / (calm ? 9 : 14));
     let target = Math.min(.92, base + .5 * m.stress);
     t.N = Xt(t.N + (target - t.N) * (1 - Math.exp(-e * (calm ? k * 2.6 : k))), .02, 1), m.nPrev = t.N
    }
@@ -23911,7 +23925,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      d = t.scosso ? null : t.e.jockey,
      h = d ? (d.mossa + d.freddezza) / 2 : .3;
     if (t.prevPhase = t.phase, t.state === "attesa" || t.state === "chiamato") {
-     this.nerv(t, e, .1 + .14 * (1 - n.pazienza) * (1 - .4 * (d?.nervosi ?? 0)), .07, !1);
+     this.nerv(t, e, .07 + .1 * (1 - n.pazienza) * (1 - .4 * (d?.nervosi ?? 0)), .08, !1);
      this.walk(t, e, c);
      return
     }
@@ -23923,7 +23937,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       t.jl += jt * (1.2 + this.rng.next()), t.yaw += jt * (.4 + this.rng.next() * .5), t.jf -= .6 + this.rng.next() * .8, t.N = Math.min(1, t.N + .15), this.o.quick || this.ev("scarto", `${t.e.label}: il cavallo scarta fra i canapi`, t.i)
      }
      let Yt = pt.rein > .05 && pt.rein < .6 && Math.abs(pt.steer) < .2 && pt.rhythm < .1;
-     this.nerv(t, e, (.17 + .2 * (1 - n.pazienza) + .05 * n.rumore) * (1 - .4 * (d?.nervosi ?? 0)), .06, Yt);
+     this.nerv(t, e, (.11 + .13 * (1 - n.pazienza) + .04 * n.rumore) * (1 - .4 * (d?.nervosi ?? 0)), .07, Yt);
      let Gt = -pt.steer * u * .95 + t.jl,
       ae = pt.rhythm * 1.3 - pt.rein * .8 + t.jf;
      t.v += (ae - t.v) * Math.min(1, e * 3), t.lat = Gt, t.phi = Xt(t.phi + (t.yaw - t.phi * .8) * e * 2 + -pt.steer * u * 0, -1.2, 1.2), t.h = c + t.phi;
@@ -24111,7 +24125,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     let t = this.order.slice(0, -1).map(e => this.hs[e]).filter(e => e.state === "posizionato");
     for (let e of t) {
      let i = this.badness(e);
-     if (i > 1.3) return this.wrongWho = e.i, Math.abs(e.phi) > .5 ? `${e.e.label} di traverso` : this.T.wrapDelta(this.T.sFront - (e.s + kt.nose)) < .05 ? `${e.e.label} sul canapo` : `${e.e.label} fuori posto`
+     if (i > 1.3) return this.wrongWho = e.i, Math.abs(e.phi) > .5 ? `${e.e.label} girato di traverso` : this.T.wrapDelta(this.T.sFront - (e.s + kt.nose)) < .05 ? `${e.e.label} ha forzato sul canapo` : Math.abs(e.d - e.dSlot) > .9 ? `${e.e.label} fuori dal suo posto` : `${e.e.label} troppo indietro`
     }
     t.sort((e, i) => e.d - i.d);
     for (let e = 1; e < t.length; e++)
@@ -24119,9 +24133,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     return ""
    }
    judge() {
-    if (this.aligned(!0)) return this.drop(!1);
+    if (this.aligned(!0) || this.t - (this.lastAlT ?? -99) < 1.6) return this.drop(!1);
     if (this.tol || this.rng.next() < (this.uscite >= 5 ? .5 : .1)) return this.ev("mossiere", "Il mossiere giudica buona la mossa"), this.drop(!1);
-    this.ev("mossiere", "Canapi in disordine all'ingresso della rincorsa: il mossiere fa uscire i cavalli", this.rincorsa), this.uscita()
+    let why = this.wrongNow() || "cavalli non ancora fermi e allineati";
+    this.ev("mossiere", `Mossa non valida: ${why}. Il mossiere fa uscire i cavalli`, this.wrongWho ?? this.rincorsa), this.uscita()
    }
    gait(t, e, i) {
     let n = e < .15 ? .15 : e < 2.6 ? .55 + .25 * e : e < 5.5 ? 1.25 + .1 * e : 1.7 + .03 * e;
@@ -24163,7 +24178,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      for (let r = n + 1; r < t.length; r++) {
       let a = t[n],
        o = t[r];
-      if (!(Math.abs(a.x - o.x) > 4 || Math.abs(a.z - o.z) > 4) && !(a.state === "attesa" && o.state === "attesa"))
+      if (!(Math.abs(a.x - o.x) > 4 || Math.abs(a.z - o.z) > 4))
        for (let l = -1; l <= 1; l++)
         for (let c = -1; c <= 1; c++) {
          let u = a.x + Math.cos(a.h) * i * l,
@@ -24187,6 +24202,11 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
             E = Math.cos(o.h) * b + Math.sin(o.h) * y;
            w > .3 && (a.v = Math.max(0, a.v + A * w * .6)), E < -.3 && (o.v = Math.max(0, o.v + A * -E * .6));
            let M = -A;
+           if ((a.state !== "corsa" || o.state !== "corsa") && M > .35) {
+            let k = .04 + .04 * Math.min(M, 2);
+            for (let q of [a, o]) this.t - (q.mem.bT ?? -9) > 1.5 && (q.mem.bT = this.t, q.N = Math.min(1, q.N + k));
+            (a.i === this.player || o.i === this.player) && this.t - (this.mem?.bumpT ?? -9) > 2.5 && ((this.mem ??= {}).bumpT = this.t, this.ev("contatto", `${a.e.label} urta ${o.e.label}: i cavalli si innervosiscono`, a.i === this.player ? o.i : a.i))
+           }
            if (a.state === "corsa" && o.state === "corsa" && M > 1.1) {
             let P = (M - 1.1) * .05;
             a.contacts++, o.contacts++, a.B -= P, o.B -= P, a.loss[3] += P, o.loss[3] += P, a.N = Math.min(1, a.N + .03), o.N = Math.min(1, o.N + .03), M > 2.4 && this.t - (a.mem.lastHit ?? -9) > 1 && (a.mem.lastHit = this.t, this.ev("contatto", `contatto fra ${a.e.label} e ${o.e.label}`, a.i))
@@ -24195,7 +24215,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
          }
         }
      }
-    for (let n of t) n.state !== "attesa" && this.reproject(n)
+    for (let n of t) this.reproject(n)
    }
    finishCheck(t) {
     if (this.phase !== "corsa") return;
@@ -25380,17 +25400,18 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       <div class="t-ritmo" aria-label="Ritmo: trascina in alto"><div class="t-fill"></div><span>Ritmo</span></div>
       <button class="t-btn t-rich" type="button">Richiama</button>
     </div>
-    <div class="t-top"><button class="t-btn t-look" data-l="-1" type="button">\u25C0 Guarda</button><button class="t-btn t-cam" type="button">Camera</button><button class="t-btn t-look" data-l="1" type="button">Guarda \u25B6</button><button class="t-btn t-pause" type="button">Pausa</button></div>`, s.appendChild(e);
+    <div class="t-top" role="toolbar" aria-label="Visuale"><button class="t-btn t-look" data-l="-1" type="button" aria-label="Guarda a sinistra" title="Guarda a sinistra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M5 12h14"/></svg></button><button class="t-btn t-cam" type="button" aria-label="Cambia camera" title="Cambia camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.5l1.8-2.6h6.4l1.8 2.6h3.5v10H3.5z"/><circle cx="12" cy="13.2" r="3.3"/></svg></button><button class="t-btn t-look" data-l="1" type="button" aria-label="Guarda a destra" title="Guarda a destra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l6 6-6 6M19 12H5"/></svg></button><button class="t-btn t-pause" type="button" aria-label="Pausa" title="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13"/></svg></button></div>`, s.appendChild(e);
   let i = e.querySelector(".t-stick"),
    n = e.querySelector(".t-knob"),
    r = -1,
-   a = 0;
+   a = 0,
+   tr = 46;
   i.addEventListener("pointerdown", p => {
-   r = p.pointerId, a = p.clientX, i.setPointerCapture(p.pointerId), t.usingTouch = !0
+   r = p.pointerId, a = p.clientX, i.setPointerCapture(p.pointerId), t.usingTouch = !0, tr = Math.max(8, (i.clientWidth - n.offsetWidth) / 2 - 4)
   }), i.addEventListener("pointermove", p => {
    if (p.pointerId !== r) return;
    let v = Math.max(-1, Math.min(1, (p.clientX - a) / 60));
-   t.touch.steer = v, n.style.transform = `translateX(${v*46}px)`
+   t.touch.steer = v, n.style.transform = `translateX(${(v*tr).toFixed(1)}px)`
   });
   let o = p => {
    p.pointerId === r && (r = -1, t.touch.steer = 0, n.style.transform = "")
@@ -25412,11 +25433,19 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   };
   l.addEventListener("pointerup", h), l.addEventListener("pointercancel", h);
   let f = e.querySelector(".t-rich");
-  f.addEventListener("pointerdown", () => t.touch.rein = 1);
-  for (let p of ["pointerup", "pointercancel", "pointerleave"]) f.addEventListener(p, () => t.touch.rein = 0);
-  return e.querySelectorAll(".t-look").forEach(p => {
-   p.addEventListener("pointerdown", () => t.touch.look = Number(p.dataset.l));
-   for (let v of ["pointerup", "pointercancel", "pointerleave"]) p.addEventListener(v, () => t.touch.look = 0)
+  f.addEventListener("pointerdown", p => {
+   t.touch.rein = 1, f.setPointerCapture?.(p.pointerId)
+  });
+  for (let p of ["pointerup", "pointercancel", "lostpointercapture"]) f.addEventListener(p, () => t.touch.rein = 0);
+  // Sospensione, cambio app o perdita del fuoco: nessuna pressione resta attiva
+  let rel = () => {
+   r = -1, u = -1, t.touch.steer = 0, t.touch.rhythm = 0, t.touch.rein = 0, t.touch.look = 0, n.style.transform = "", c.style.height = "0"
+  };
+  return document.addEventListener("visibilitychange", () => document.hidden && rel()), addEventListener("pagehide", rel), addEventListener("blur", rel), e.querySelectorAll(".t-look").forEach(p => {
+   p.addEventListener("pointerdown", v => {
+    t.touch.look = Number(p.dataset.l), p.setPointerCapture?.(v.pointerId)
+   });
+   for (let v of ["pointerup", "pointercancel", "lostpointercapture"]) p.addEventListener(v, () => t.touch.look = 0)
   }), e.querySelector(".t-cam").addEventListener("click", () => t.pressedQ.push("camera")), e.querySelector(".t-pause").addEventListener("click", () => t.pressedQ.push("pausa")), e
  }
  var ot = (s, t = document) => t.querySelector(s),
@@ -25483,7 +25512,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     this.top.innerHTML = t ?? "", this.top.className = t ? "on" : ""
    }
    hud(t) {
-    this.hudEl.innerHTML = t ?? "", this.hudEl.className = t ? "on" : ""
+    t = t ?? "", t !== this.hudLast && (this.hudLast = t, this.hudEl.innerHTML = t, this.hudEl.className = t ? "on" : "")
    }
   };
  var js = class {
@@ -26983,7 +27012,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       B && t.whipAt(t.player, B.i) && this.ui.toast(`Nerbata sul muso al cavallo di ${B.e.label}!`, 1100)
      },
      wb = null;
-    e.drive && r && (wb = document.createElement("button"), wb.type = "button", wb.className = "whipbtn", wb.innerHTML = "Nerbo <kbd>F</kbd>", wb.addEventListener("pointerdown", h => {
+    e.drive && r && (wb = document.createElement("button"), wb.type = "button", wb.className = "whipbtn", wb.innerHTML = "Nerbo <kbd>F</kbd>", wb.setAttribute("aria-label", "Nerbo"), wb.addEventListener("pointerdown", h => {
      h.preventDefault(), doWhip()
     }), ot("#ui").appendChild(wb));
     let tkTxt = "",
@@ -27006,15 +27035,29 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        cam: new Re(48, 1.6, .1, 900),
        on: !1
       },
-      R = t.hs[t.rincorsa];
-     if (Pp.on = !!(e.drive && r && R && R !== r && (r.state === "posizionato" || r.state === "chiamato") && (t.phase === "allineamento" || t.phase === "invito" || t.phase === "chiamate")), Pp.on) {
-      let T = t.T,
-       W = T.at(T.sBack).w,
-       [x, z] = T.world(T.sBack + 3, W * .5);
-      Pp.cam.position.set(x, 3.6, z), Pp.cam.lookAt(R.x, 1.2, R.z);
-      let q = Pp.rect;
+      R = t.hs[t.rincorsa],
+      // si apre quando l'ultimo cavallo chiamato e' entrato fra i canapi e resta fino a poco dopo lo sgancio
+      allIn = R && t.hs.every(g => g === R || g.state === "posizionato" || g.scosso),
+      afterDrop = t.phase === "corsa" && t.dropT > 0 && t.t - t.dropT < 3;
+     if (Pp.on = !!(e.drive && r && R && R !== r && !this.paused && (allIn && (t.phase === "allineamento" || t.phase === "invito" || t.phase === "chiamate") || afterDrop)), Pp.on) {
+      // occhi del fantino girati all'indietro: dalla testa del proprio cavallo verso la rincorsa
+      let hx = r.x + Math.cos(r.h) * .35,
+       hz = r.z + Math.sin(r.h) * .35,
+       dd = Math.max(2, Math.hypot(R.x - hx, R.z - hz)),
+       fv = Xt(2 * Math.atan(3.2 / dd) * 180 / Math.PI, 11, 50);
+      Pp.tx = Pp.tx === void 0 || !Pp.was ? R.x : Pp.tx + (R.x - Pp.tx) * .25, Pp.tz = Pp.tz === void 0 || !Pp.was ? R.z : Pp.tz + (R.z - Pp.tz) * .25, Pp.was = 1;
+      Pp.cam.near = 1.3, Pp.cam.position.set(hx, 2.5, hz), Pp.cam.lookAt(Pp.tx, 1.25, Pp.tz), Math.abs(Pp.cam.fov - fv) > .2 && (Pp.cam.fov += (fv - Pp.cam.fov) * .3, Pp.cam.updateProjectionMatrix());
+      let V = this.view;
+      Pp.pre = () => {
+       V.views.forEach((b, j) => b.choose?.(Pp.cam, j === t.rincorsa, "pip")), this.E.sky?.position.copy(Pp.cam.position)
+      }, Pp.post = () => {
+       V.views.forEach((b, j) => b.choose?.(this.E.camera, j === V.follow, V.cam)), this.E.sky?.position.copy(this.E.camera.position)
+      };
+      let q = Pp.rect,
+       lb = "Rincorsa \xB7 " + R.e.label;
+      pl.dataset.l !== lb && (pl.dataset.l = lb, pl.innerHTML = `<span>${ht(lb)}</span>`);
       q && (pl.style.cssText = `display:block;left:${q.x}px;top:${q.top}px;width:${q.w}px;height:${q.h}px`)
-     } else pl.style.display = "none"
+     } else Pp.was = 0, pl.style.display = "none"
     };
     let tkUpd = () => {
      pipUpd();
@@ -27440,7 +27483,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       this.ui.sub("Mossiere", e.text, "scoppio"), this.ui.toast(e.text, 3e3), i?.e.jockey && this.C && i.e.contrada === this.C.me && (this.C.d.jockeys[i.e.jockey.id] && (this.C.d.jockeys[i.e.jockey.id].squalificato = 2), this.C.save());
       break;
      case "rito":
-      this.ui.sub("Mossiere", e.text), Ft.say("Fuori dai canapi"), t.player >= 0 && t.player === t.rincorsa ? this.curDrive && !t.hs[t.player].aiCtl && this.ritoVisits(t) : (this.auction(t), t.player >= 0 && this.ui.toast(`Si tratta con la rincorsa (${t.hs[t.rincorsa].e.label}): vai anche tu, tasto R`, 2600));
+      this.ui.sub("Mossiere", e.text), Ft.say("Fuori dai canapi"), t.player >= 0 && t.player === t.rincorsa ? this.curDrive && !t.hs[t.player].aiCtl && this.ritoVisits(t) : (this.auction(t), t.player >= 0 && this.ui.toast(`Si tratta con la rincorsa (${t.hs[t.rincorsa].e.label}): vai anche tu${matchMedia("(pointer: coarse)").matches?" con il pulsante Rincorsa":", tasto R"}`, 2600));
       break;
      case "tollera":
       this.ui.sub("Mossiere", e.text);
@@ -27483,7 +27526,9 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
    }
    hudRace(t, e) {
-    if (!this.S.hud) {
+    let hn = performance.now();
+    if (hn - (this.hudT ?? -1e3) < 66 && this.hudPh === t.phase && this.hudSt === t.hs[t.player]?.state) return;
+    if (this.hudT = hn, this.hudPh = t.phase, this.hudSt = t.hs[t.player]?.state, !this.S.hud) {
      this.ui.hud(null);
      return
     }
@@ -27502,7 +27547,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        (f < 25 || t.finishDist - i.prog < 300) && (l = `+${f.toFixed(1)} m sulla 5\xAA`)
       } else r > 4 && (l = `\u2212${(t.hs[n[3]].prog-i.prog).toFixed(1)} m dalla 4\xAA`);
     else l = r === 1 ? `+${(i.prog-t.hs[n[1]].prog).toFixed(1)} m sulla 2\xAA` : `\u2212${(t.hs[n[0]].prog-i.prog).toFixed(1)} m dalla testa`;
-    let u = "";
+    let u = "",
+     st = "";
     if (t.phase !== "corsa" && t.phase !== "finita") {
      let f = {
       chiamate: "Chiamate ai canapi",
@@ -27517,13 +27563,17 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        g = t.badness(i) < 1;
       u = `<div class="hint" style="background:${g?"rgba(40,120,50,.85)":""}">Posto ${i.slot+1} di ${t.nCanapo}${i.richiami?` \u00B7 richiami ${i.richiami}/3`:""} \u00B7 ${g?"In posizione":Math.abs(p)>.9?p>0?"Troppo all'esterno: rientra":"Troppo verso la corda: esci":v<.05?"Appoggiato al canapo: richiama":v>2.4?"Troppo indietro":"Raddrizza il cavallo"}</div>`
      } else e.drive && i.state === "rincorsa" ? u = `<div class="hint">${t.phase==="invito"?t.alt?"Ferma! Allineamento non valido":t.aligned(!0)?"Entra ora \xB7 tieni Ritmo o \u2191":"Aspetta che si allineino":"Attendi l'invito del mossiere"}</div>` : e.drive && i.state === "chiamato" ? u = `<div class="hint">Chiamata: entra passando a sinistra del paletto, poi vai al posto ${i.slot+1}</div>` : e.drive && i.state === "attesa" ? u = `<div class="hint">Tondino dietro i canapi \u00B7 affiancati a una contrada per trattare${matchMedia("(pointer: coarse)").matches?"":" (T)"}</div>` : e.drive && i.state === "corsa" && !i.started && (u = '<div class="hint">Via! Chiedi ritmo</div>');
-     e.drive && i.state === "posizionato" && (u += '<div class="hint">T: tratta con chi ti sta accanto \xB7 Nerbo: nerba il cavallo vicino (rischi richiami)</div>');
-     u = `<div class="hbox" style="margin-top:6px"><div class="acc"><div class="lab">MOSSA</div><div class="big" style="font-size:20px">${f}</div></div></div>` + u
+     e.drive && i.state === "posizionato" && (u += matchMedia("(pointer: coarse)").matches ? '<div class="hint">Accanto a un cavallo: Parla per trattare, Nerba per colpirlo (rischi richiami)</div>' : '<div class="hint">T: tratta con chi ti sta accanto \xB7 Nerbo: nerba il cavallo vicino (rischi richiami)</div>');
+     st = f
     }
     let d = "";
-    e.drive && t.phase === "corsa" && this.S.assistita && i.mem.vSafe && i.v > i.mem.vSafe * .985 && k.at(i.s + 15).k > .02 && (d = '<div class="hint">Curva stretta: richiama</div>'), e.drive && t.phase === "corsa" && !this.S.assistita && (d = `<div class="cond"><span>Respiro ${i.E<.3?"corto":"regolare"} \xB7 Appoggi ${i.B<.6?"incerti":"sicuri"} \xB7 Redini ${Math.abs(i.kCmd)>0&&i.B>.7?"pronte":"pesanti"}</span></div>`);
-    let h = (e.drive || !e.spectator) && t.player >= 0 ? `<div class="cond"><span>Fiato</span><div class="bar"><i style="left:0;width:${i.E*100}%"></i></div><span>Spunto</span><div class="bar"><i style="left:0;width:${i.A*100}%;background:#e2b33a"></i></div><span>Equilibrio</span><div class="bar"><i style="left:0;width:${i.B*100}%;background:${i.B<.4?"#d0442a":"#6fbf62"}"></i></div><span>Nervosismo</span><div class="bar"><i style="left:0;width:${Math.round(i.N*100)}%;background:${i.N>.66?"#e0442a":i.N>.33?"#e8a33a":"#7fb8e0"}"></i></div></div>` : "";
-    this.ui.hud(`<div class="hbox"><div class="acc"><div class="lab">${ht(t.o.label??"")}</div><div class="big">${Go(i.e.contrada>=0?i.e.contrada:0)}${ht(i.e.label)}</div></div>${t.phase==="corsa"||t.phase==="finita"?`<div><div class="lab">GIRO</div><div class="big">${o}/2</div></div><div><div class="lab">POSIZIONE</div><div class="big">${r}\xAA</div></div><div><div class="lab">KM/H</div><div class="big">${Math.round(i.v*3.6)}</div></div><div><div class="lab">AL PALO</div><div class="big">${Math.max(0,Math.ceil(t.finishDist-i.prog))} m</div></div>${l?`<div><div class="lab">DISTACCO UTILE</div><div class="big" style="font-size:22px">${l}</div></div>`:""}`:""}</div>${u}${h}${d}`)
+    e.drive && t.phase === "corsa" && this.S.assistita && i.mem.vSafe && i.v > i.mem.vSafe * .985 && k.at(i.s + 15).k > .02 && (d = '<div class="hint">Curva stretta: richiama</div>'), e.drive && t.phase === "corsa" && !this.S.assistita && (d = `<div class="hc-feel">Respiro ${i.E<.3?"corto":"regolare"} \xB7 Appoggi ${i.B<.6?"incerti":"sicuri"} \xB7 Redini ${Math.abs(i.kCmd)>0&&i.B>.7?"pronte":"pesanti"}</div>`);
+    let bar = (lab, v, col) => `<div><span>${lab}</span><em>${Math.round(Xt(v,0,1)*100)}</em><i class="hc-m"><i style="width:${Math.round(Xt(v,0,1)*100)}%;background:${col}"></i></i></div>`,
+     h = (e.drive || !e.spectator) && t.player >= 0 ? `<div class="hc-bars">${bar("Fiato",i.E,"#e0465a")}${bar("Spunto",i.A,"#e2b33a")}${bar("Equilibrio",i.B,i.B<.4?"#d0442a":"#6fbf62")}${bar("Nervosismo",i.N,i.N>.66?"#e0442a":i.N>.33?"#e8a33a":"#7fb8e0")}</div>` : "",
+     race = t.phase === "corsa" || t.phase === "finita",
+     cell = (lab, v, cls = "") => `<div class="${cls}"><span class="lab">${lab}</span><b>${v}</b></div>`,
+     gap = l ? l.replace(/(\d)\.(\d)/, "$1,$2").split(" m ") : null;
+    this.ui.hud(`<div class="hc"><div class="hc-id">${Go(i.e.contrada>=0?i.e.contrada:0)}<div><span class="lab">${ht(t.o.label??"")}</span><b>${ht(i.e.label)}</b></div></div>${st?`<div class="hc-st"><span class="lab">Mossa</span><b>${st}</b></div>`:""}${race?`<div class="hc-race">${cell("Giro",o+"/2")}${cell("Pos.",r+"\xAA")}${cell("km/h",Math.round(i.v*3.6))}${cell("Al palo",Math.max(0,Math.ceil(t.finishDist-i.prog))+" m","w")}</div>${gap?`<div class="hc-gap"><span class="lab">Distacco utile</span><b>${gap[0]} m</b><span>${gap[1]??""}</span></div>`:""}`:""}${h}${d}</div>${u?`<div class="hc-hints">${u}</div>`:""}`)
    }
    async replay(t, e, i, n, r, a) {
     this.ui.clear();
