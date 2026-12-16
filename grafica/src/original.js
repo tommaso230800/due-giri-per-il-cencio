@@ -23888,6 +23888,15 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
     return n
    }
+   // Nervosismo legato al momento: torna verso una base che dipende dal carattere del cavallo e dal luogo;
+   // contatti, spinte, nerbate, scarti e richiami lo fanno salire e lasciano uno "stress" che svanisce col tempo.
+   nerv(t, e, base, k, calm) {
+    let m = t.mem, prev = m.nPrev ?? t.N, up = t.N - prev;
+    up > .004 && (m.stress = Math.min(1, (m.stress ?? 0) + up * 1.4));
+    m.stress = (m.stress ?? 0) * Math.exp(-e / 22);
+    let target = Math.min(.92, base + .5 * m.stress);
+    t.N = Xt(t.N + (target - t.N) * (1 - Math.exp(-e * (calm ? k * 2.6 : k))), .02, 1), m.nPrev = t.N
+   }
    physics(t, e) {
     let i = this.T,
      {
@@ -23902,6 +23911,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      d = t.scosso ? null : t.e.jockey,
      h = d ? (d.mossa + d.freddezza) / 2 : .3;
     if (t.prevPhase = t.phase, t.state === "attesa" || t.state === "chiamato") {
+     this.nerv(t, e, .1 + .14 * (1 - n.pazienza) * (1 - .4 * (d?.nervosi ?? 0)), .07, !1);
      this.walk(t, e, c);
      return
     }
@@ -23913,7 +23923,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       t.jl += jt * (1.2 + this.rng.next()), t.yaw += jt * (.4 + this.rng.next() * .5), t.jf -= .6 + this.rng.next() * .8, t.N = Math.min(1, t.N + .15), this.o.quick || this.ev("scarto", `${t.e.label}: il cavallo scarta fra i canapi`, t.i)
      }
      let Yt = pt.rein > .05 && pt.rein < .6 && Math.abs(pt.steer) < .2 && pt.rhythm < .1;
-     t.N = Xt(t.N + (Yt ? -.08 : .012) * e * (1 - .5 * (d?.nervosi ?? 0)) + .004 * (1 - n.pazienza) * e, .02, 1);
+     this.nerv(t, e, (.17 + .2 * (1 - n.pazienza) + .05 * n.rumore) * (1 - .4 * (d?.nervosi ?? 0)), .06, Yt);
      let Gt = -pt.steer * u * .95 + t.jl,
       ae = pt.rhythm * 1.3 - pt.rein * .8 + t.jf;
      t.v += (ae - t.v) * Math.min(1, e * 3), t.lat = Gt, t.phi = Xt(t.phi + (t.yaw - t.phi * .8) * e * 2 + -pt.steer * u * 0, -1.2, 1.2), t.h = c + t.phi;
@@ -25061,6 +25071,55 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   let j = s.d.jockeys[t];
   return !s.d.signed && (j.stelle ?? 3) >= 4 && hCat(s, s.me) > hCat(s, o)
  }
+ // Trattativa: chi vende parte da una richiesta alta, ha un minimo nascosto e un po' di pazienza.
+ // Un'offerta vicina alla richiesta può bastare; altrimenti si scende a metà strada, finché c'è pazienza.
+ function hgNew(pr, r, hard = 0) {
+  let flex = .1 + .12 * r.next() - .06 * hard;
+  return {
+   pr,
+   ask: Math.max(1, Math.round(pr * (1.12 + .14 * r.next()))),
+   floor: Math.max(1, Math.round(pr * (1 - flex))),
+   pat: 4 + (r.next() < .5 ? 1 : 0) - (hard ? 1 : 0),
+   n: 0
+  }
+ }
+
+ function hg(st, of, r) {
+  st.n++;
+  if (of >= st.ask) return {
+   res: "ok",
+   v: st.ask
+  };
+  if (of >= st.floor) {
+   let q = (of - st.floor) / Math.max(1, st.ask - st.floor);
+   if (st.ask - of <= 1 || r.next() < .2 + .6 * q) return {
+    res: "ok",
+    v: of
+   };
+   let na = Math.max(st.floor, Math.round(st.ask - (st.ask - of) * (.4 + .25 * r.next())));
+   return na <= of ? {
+    res: "ok",
+    v: of
+   } : (st.ask = na, st.pat -= .25, {
+    res: "contro",
+    ask: na,
+    tono: 0
+   })
+  }
+  let low = of < st.pr * .5;
+  st.n > 1 && (st.pat -= low ? 1.5 : 1);
+  if (st.pat <= 0) return {
+   res: "no",
+   tono: low ? 2 : 1
+  };
+  let na = Math.max(st.floor, Math.round(st.ask - (st.ask - st.floor) * (low ? .1 : .3)));
+  return st.ask = na, {
+   res: "contro",
+   ask: na,
+   tono: low ? 2 : 1
+  }
+ }
+
  function df(s, t) {
   let e = s.d.jockeys[t],
    i = Sn(s, t);
@@ -25079,15 +25138,28 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    text: `\xABQuest'anno aspetto un cavallo che possa vincere.\xBB ${e.soprannome} non \xE8 interessato.`
   };
   let a = Bo(s, t, s.me),
-   o = s.d.offers.find(l => l.j === t);
-  return o ? o.ask = a : s.d.offers.push({
+   o = s.d.offers.find(l => l.j === t),
+   rr = s.rng ?? new oe(s.d.seed ^ t * 7919);
+  if (o && o.hg && o.status !== "rifiuto" && o.status !== "accordo") return s.save(), {
+   ok: !0,
+   ask: o.ask,
+   text: `\xABAllora, ci hai ripensato? Io resto a ${eur(o.ask)}.\xBB`
+  };
+  let st = hgNew(a, rr, e.stelle >= 4.5 ? 1 : 0);
+  o?.status === "rifiuto" && (st.ask = Math.round(st.ask * 1.05), st.pat = 2);
+  return o ? Object.assign(o, {
+   ask: st.ask,
+   hg: st,
+   status: "richiesta"
+  }) : s.d.offers.push({
    j: t,
-   ask: a,
+   ask: st.ask,
+   hg: st,
    status: "richiesta"
   }), s.save(), {
    ok: !0,
-   ask: a,
-   text: `\xABPer montare ${n.nome} chiedo ${eur(a)}.\xBB`
+   ask: st.ask,
+   text: `\xABPer montare ${n.nome} chiedo ${eur(st.ask)}. Ma si pu\xF2 parlare.\xBB`
   }
  }
 
@@ -25102,32 +25174,29 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   };
   let a = s.d.budget - (s.d.monta[s.me] === t, 0);
   if (e > a) return {
-   status: "rifiuto",
-   text: "Il budget non basta."
+   status: "controproposta",
+   ask: r,
+   text: `Il budget non basta: hai ${eur(a)}.`
   };
-  if (e >= r) return St >= 0 && St !== s.me && (s.d.monta[St] = null, s.d.ingaggio[St] = 0, s.msg("Voci di Buca", `${i.soprannome} lascia ${Et[St].nome}: va a montare il cavallo di ${Et[s.me].nome}.`)), Dh(s, s.me, t, e), n && (n.status = "accordo"), s.save(), {
-   status: "accordo",
-   text: `\xABAffare fatto.\xBB Accordo provvisorio con ${i.soprannome} per ${eur(e)}. Si firma sabato.`
-  };
-  if (e >= r * .8) {
-   let o = Math.round((e + r) / 2);
-   return n ? (n.ask = o, n.status = "controproposta") : s.d.offers.push({
-    j: t,
-    ask: o,
-    status: "controproposta"
-   }), s.save(), {
-    status: "controproposta",
-    ask: o,
-    text: `\xABFacciamo ${o} e ci diamo la mano.\xBB`
-   }
-  }
-  return n ? n.status = "rifiuto" : s.d.offers.push({
+  n || (s.d.offers.push(n = {
    j: t,
-   ask: Math.round(r * 1.1),
-   status: "rifiuto"
-  }), s.save(), {
+   ask: r,
+   status: "richiesta"
+  }));
+  n.hg || (n.hg = hgNew(r, s.rng ?? new oe(s.d.seed ^ t * 7919)), n.hg.ask = r);
+  let h = hg(n.hg, e, s.rng ?? new oe(s.d.seed ^ t * 31 ^ n.hg.n));
+  if (h.res === "ok" && (e = h.v), h.res === "ok") return St >= 0 && St !== s.me && (s.d.monta[St] = null, s.d.ingaggio[St] = 0, s.msg("Voci di Buca", `${i.soprannome} lascia ${Et[St].nome}: va a montare il cavallo di ${Et[s.me].nome}.`)), Dh(s, s.me, t, e), n.status = "accordo", n.ask = e, s.save(), {
+   status: "accordo",
+   text: `${e<n.hg.ask?"\xABVa bene, non stiamo a guardare il centesimo.\xBB":"\xABAffare fatto.\xBB"} Accordo provvisorio con ${i.soprannome} per ${eur(e)}. Si firma sabato.`
+  };
+  if (h.res === "contro") return n.ask = h.ask, n.status = "controproposta", s.save(), {
+   status: "controproposta",
+   ask: h.ask,
+   text: [`\xAB${eur(e)}? Ci avviciniamo. Facciamo ${eur(h.ask)} e ci diamo la mano.\xBB`, `\xABCos\xEC \xE8 poco. Posso scendere a ${eur(h.ask)}, non di pi\xF9 per ora.\xBB`, `\xAB${eur(e)}? Mi offendi. Sotto ${eur(h.ask)} non vado.\xBB`][h.tono]
+  };
+  return n.status = "rifiuto", s.save(), {
    status: "rifiuto",
-   text: `\xABCos\xEC non se ne parla.\xBB ${i.soprannome} non scende sotto ${r}.`
+   text: h.tono === 2 ? `\xABBasta, con queste offerte non si va da nessuna parte.\xBB ${i.soprannome} si alza dal tavolo.` : `\xABNon ci siamo. Ne riparliamo un'altra volta.\xBB ${i.soprannome} chiude la trattativa.`
   }
  }
 
@@ -26354,11 +26423,14 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     for (;;) {
      let o = this.ui.panel(`<h2>Trattativa con ${ht(a.soprannome)}</h2><p>${ht(r)}</p><p>Budget residuo: <b>${eur(Lh(e))}</b>${e.d.monta[e.me]!==null?` (rinunciando all'accordo attuale: ${eur(e.d.budget)})`:""}</p>
         <label>Offerta: <input id="of" type="number" inputmode="numeric" min="1000" step="1000" max="${e.d.budget*1e3}" value="${Math.min(n,e.d.budget)*1e3}" style="width:130px"> \u20AC</label>
-        <div class="btns"><button class="pri" id="pp">Proponi</button><button id="ann">Lascia perdere</button></div>`, "panel");
-     if (await new Promise(u => {
-       ot("#pp", o).onclick = () => u("pp"), ot("#ann", o).onclick = () => u("x")
-      }) === "x") return;
-     let c = ff(e, t, Math.round(Number(ot("#of", o).value) / 1e3));
+        <div class="btns"><button class="pri" id="pp">Proponi</button>${n<=Lh(e)?`<button id="acc">Accetta ${eur(n)}</button>`:""}<button id="ann">Lascia perdere</button></div>`, "panel talkpanel");
+     let w = await new Promise(u => {
+      ot("#pp", o).onclick = () => u("pp"), ot("#ann", o).onclick = () => u("x");
+      let b = o.querySelector("#acc");
+      b && (b.onclick = () => u("acc"))
+     });
+     if (w === "x") return;
+     let c = ff(e, t, w === "acc" ? n : Math.round(Number(ot("#of", o).value) / 1e3));
      if (r = c.text, c.status === "controproposta") {
       n = c.ask;
       continue
@@ -27072,9 +27144,12 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      amt = Math.round(Xt(K ? K[c] * (.12 + .3 * (hs - .4)) : 15, 5, 60) * (t.o.kind === "finale" ? 1.5 : t.o.kind === "prova" || t.o.kind === "allenamento" ? .5 : 1)),
      riv = t.hs.find(f => f !== g && f.e.contrada >= 0 && Hs(c, f.e.contrada)),
      what = riv && t.rng.next() < .6 ? `entri quando ${riv.e.label} \u00E8 messa male` : "entri quando noi siamo fermi e dritti",
-     raised = !1;
+     raised = !1,
+     rl = 0,
+     top = Math.round(amt * (1.25 + .35 * t.rng.next())),
+     say = "";
     for (;;) {
-     let r = await this.ui.ask(`${g.e.label} viene a trattare`, `<p>${Go(c)}\u00ABTi diamo <b>${eur(amt)}</b> se ${ht(what)}.\u00BB</p>`, raised ? [{
+     let r = await this.ui.ask(`${g.e.label} viene a trattare`, `<p>${Go(c)}${say}\u00ABTi diamo <b>${eur(amt)}</b> se ${ht(what)}.\u00BB</p>`, raised ? [{
       id: "si",
       label: "Accetta",
       primary: !0,
@@ -27095,8 +27170,15 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       label: "Rifiuta"
      }]);
      if (r === "piu") {
-      if (t.rng.next() < .55) {
-       amt = Math.round(amt * 1.3), raised = !0;
+      rl++;
+      let room = top - amt;
+      if (room >= 1 && t.rng.next() < (rl === 1 ? .9 : rl === 2 ? .7 : .45)) {
+       let up = Math.max(1, Math.round(room * (rl === 1 ? .5 : .6)));
+       amt += up, raised = amt >= top || rl >= 3, say = raised ? "\u00ABPi\u00F9 di cos\u00EC non posso, \u00E8 l'ultima offerta.\u00BB " : "\u00ABVa bene, ci aggiungo qualcosa.\u00BB ";
+       continue
+      }
+      if (rl < 3 && t.rng.next() < .6) {
+       raised = !0, say = "\u00ABNo, di pi\u00F9 non ci arriviamo. Prendere o lasciare.\u00BB ";
        continue
       }
       await this.ui.ask("Niente da fare", `<p>\u00ABAllora lascia perdere. Ci arrangiamo.\u00BB</p>`, [{
@@ -27138,6 +27220,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      others = t.hs.filter(g => g !== me && g !== h),
      tries = 0,
      ask = null,
+     neg = {},
+     key = "",
      riv = me.e.contrada >= 0 && h.e.contrada >= 0 && Hs(me.e.contrada, h.e.contrada) || !!t.angry?.[h.i],
      ok = (ti, tx, lab = "Avanti") => this.ui.ask(ti, `<p>${tx}</p>`, [{
       id: "ok",
@@ -27158,19 +27242,23 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        <label style="display:block;margin:8px 0">Cosa chiedi<br><select id="dty" style="width:100%">${tipi.map(g=>`<option value="${g[0]}">${ht(g[1])}</option>`).join("")}</select></label>
        <label style="display:none;margin:8px 0" id="dtgw">Quale cavallo<br><select id="dtg" style="width:100%">${others.map(g=>`<option value="${g.i}">${ht(g.e.label)}</option>`).join("")}</select></label>
        <label>Offerta: <input id="dof" type="number" inputmode="numeric" min="1000" step="1000" max="${mx*1e3}" value="${Math.min(ask ?? 5,mx)*1e3}" style="width:130px"> €</label>
-       <div class="btns"><button class="pri" id="dgo">Proponi</button><button id="dno">Lascia perdere</button></div>`, "panel talkpanel"),
+       <div class="btns"><button class="pri" id="dgo">Proponi</button>${ask&&ask<=mx?`<button id="dacc">Accetta ${eur(ask)}</button>`:""}<button id="dno">Lascia perdere</button></div>`, "panel talkpanel"),
        sy = ot("#dty", o),
        sw = ot("#dtgw", o),
        upd = () => {
         sw.style.display = needT(sy.value) ? "block" : "none"
        };
-      this.lastTy && tipi.some(g => g[0] === this.lastTy) && (sy.value = this.lastTy), sy.onchange = upd, upd();
-      if (await new Promise(g => {
-        ot("#dgo", o).onclick = () => g("go"), ot("#dno", o).onclick = () => g("x")
-       }) === "x") break;
+      this.lastTy && tipi.some(g => g[0] === this.lastTy) && (sy.value = this.lastTy), this.lastTg != null && needT(sy.value) && (ot("#dtg", o).value = this.lastTg), sy.onchange = upd, upd();
+      let wch = await new Promise(g => {
+       ot("#dgo", o).onclick = () => g("go"), ot("#dno", o).onclick = () => g("x");
+       let b = o.querySelector("#dacc");
+       b && (b.onclick = () => g("acc"))
+      });
+      if (wch === "x") break;
       let ty = sy.value,
        tg = needT(ty) ? t.hs[+ot("#dtg", o).value] : null,
-       of = Math.round((+ot("#dof", o).value || 0) / 1e3);
+       of = wch === "acc" ? ask : Math.round((+ot("#dof", o).value || 0) / 1e3);
+      this.lastTg = tg ? tg.i : null;
       if (this.lastTy = ty, of < 1 || of > avail()) {
        text = `Non puoi offrire ${eur(of)}: ne hai ${eur(avail())}.`;
        continue
@@ -27192,8 +27280,13 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        }, await ok("Niente da fare", "«Ho già il mio accordo. Ci vediamo allo sgancio.»");
        break
       }
-      if (of >= pr * (.85 + .3 * t.rng.next())) {
-       pay(of, h.e.contrada);
+      let k2 = ty + ":" + (tg ? tg.i : "");
+      k2 !== key && (key = k2, neg[k2] ??= hgNew(pr, t.rng, rinc ? 1 : 0));
+      let ng = neg[k2];
+      au && (ng.floor = Math.max(ng.floor, au.amt + 1), ng.ask = Math.max(ng.ask, au.amt + 1));
+      let hr = hg(ng, of, t.rng);
+      if (hr.res === "ok") {
+       of = hr.v, pay(of, h.e.contrada);
        let tr = t.rng.next() < .1 + (ty === "piano" ? .08 : 0) + (rinc ? .04 : 0),
         desc = tipi.find(g => g[0] === ty)[1] + (tg ? ` (${tg.e.label})` : "");
        if (au && K && (K[au.c] += au.amt, K[h.e.contrada] -= au.amt, t.auc = {
@@ -27217,13 +27310,13 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        t.ev("accordo", `Accordo con ${h.e.label}: ${desc}`, h.i), C?.note?.(`Accordo in Buca con ${h.e.label}: ${desc}, ${eur(of)}`), await ok("Affare fatto", `«${ty==="rincorsa"?"Va bene. Quando sei fermo e dritto al tuo posto, guarda me: ti faccio il cenno ed entro.":ty==="giu"||ty==="su"?"Ci penso io: appena posso lo stringo.":"D'accordo, ci penso io. Ma i patti sono patti."}»</p><p class="dim">Pagati ${eur(of)}. Restano ${eur(avail())}.`, "Torna in Buca");
        break
       }
-      if (of >= pr * .55 && tries < 3) {
-       ask = Math.ceil(pr * (.95 + .15 * t.rng.next())), text = `«${eur(of)}? Mi prendi in giro. Per meno di ${eur(ask)} non se ne parla.»`;
+      if (hr.res === "contro") {
+       ask = hr.ask, text = [`«${eur(of)}? Ci siamo quasi. Facciamo ${eur(ask)} e la chiudiamo qui.»`, `«${eur(of)} è poco. Scendo a ${eur(ask)}, pensaci.»`, `«${eur(of)}? Mi prendi in giro. Per meno di ${eur(ask)} non mi muovo.»`][hr.tono];
        continue
       }
       t.deals[h.i] = {
        stato: "rifiutato"
-      }, await ok("Niente da fare", `«${tries>=3?"Basta, mi hai stancato.":"Con questi spiccioli vai a comprarti un gelato."}»`);
+      }, await ok("Niente da fare", `«${hr.tono===2?"Con questi spiccioli vai a comprarti un gelato.":"Basta, mi hai stancato. Niente accordo."}»`);
       break
      }
     this.ui.clear(), this.paused = !1, tb && (tb.style.visibility = ""), document.body.classList.remove("talking")
@@ -27704,7 +27797,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     this.ui.topbar(null), this.menu()
    }
    async testRace() {
-    let t = xi.create(10, 42);
+    let t = xi.create(10, +new URLSearchParams(location.search).get("seed") || 42);
     t.temporary = !0, t.d.assign = t.rng.shuffle(t.d.horses.map(n => n.id)).slice(0, 12), t.d.assignOrder = [...Array(12).keys()], Tn(t), this.C = t;
     let i = Kn(t, "batteria", [10, 5, 6, 0, 1, 2], null, "Batteria di prova", {
      playerDrives: !1
