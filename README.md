@@ -1,9 +1,13 @@
 # Due giri per il Cencio
 
-Videogioco sul Palio delle Contrade di Fucecchio (Buca d'Andrea) per iPhone, in Unreal Engine 5.
+Videogioco sul Palio delle Contrade di Fucecchio (Buca d'Andrea).
 
-- `/game`: progetto Unreal Engine 5, solo in orizzontale, 30 FPS fissi (iPhone 12 Pro di riferimento)
-- `/server`: backend su Railway (Node.js + Postgres)
+- `/server/public`: **il gioco web giocabile** (Three.js), servito dal server all'indirizzo principale
+- `/grafica`: sorgenti della grafica (cavallo, fantino, pista, folla, luce) e test. Build: `npm ci --ignore-scripts && npm run build`, poi copia `game/game.js` e `game/assets/` in `server/public/`
+- `/server`: server su Railway (Node.js + Postgres): serve il gioco e le API
+- `/game`: bozza del progetto Unreal Engine 5 (non ancora sviluppata)
+
+Su Railway la cartella radice del servizio `server` è `/server`.
 
 ## Backend (Railway)
 

@@ -14,3 +14,7 @@ server/node_modules/
 server/.env
 # Sistema
 .DS_Store
+grafica/node_modules/
+grafica/game/
+grafica/phases/
+grafica/builds/

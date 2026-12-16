@@ -1,0 +1,13 @@
+from check import *
+a=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True)
+a.on("pageerror",lambda e: print("ERROR",e,flush=True));a.on("console",lambda m:print(m.type,m.text[:200],flush=True) if m.type in ['error','warning'] else None)
+a.goto('http://127.0.0.1:8123/game/prova.html')
+a.locator('#go').click()
+a.wait_for_function('document.querySelector("iframe")?.contentWindow?.RACE?.t>.08',timeout=65000)
+print(a.evaluate('''()=>{let w=document.querySelector("iframe").contentWindow;return [w.RACE.phase,w.RACE.t,w.APP.E.artStatus]}'''),flush=True)
+a.wait_for_timeout(20000)
+print(a.evaluate('''()=>{let w=document.querySelector("iframe").contentWindow;return [w.RACE.phase,w.RACE.t,w.APP.E.stats()]}'''),flush=True)
+a.evaluate('document.querySelector("iframe").contentWindow.RACE.runToEnd()')
+a.wait_for_selector('#result h2',timeout=45000)
+print(a.inner_text('#result'),flush=True)
+browser.close()

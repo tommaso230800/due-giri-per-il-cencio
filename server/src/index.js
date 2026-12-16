@@ -7,6 +7,18 @@ const app = express();
 const a = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 app.use(express.json({ limit: "2mb" }));
 
+// Il gioco web (Three.js) servito dalla stessa app: https://<dominio>/
+import { fileURLToPath } from "node:url";
+const pubblica = fileURLToPath(new URL("../public", import.meta.url));
+app.use(express.static(pubblica, {
+  maxAge: "1h",
+  setHeaders: (res, path) => {
+    if (path.endsWith(".wasm")) res.type("application/wasm");
+    if (path.endsWith(".ktx2")) res.type("image/ktx2");
+    if (path.endsWith(".glb")) res.type("model/gltf-binary");
+  },
+}));
+
 const needDb = (res) => {
   if (pool) return false;
   res.status(503).json({ errore: "Database non configurato (DATABASE_URL mancante)" });
