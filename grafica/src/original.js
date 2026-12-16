@@ -23789,7 +23789,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      }
      if (!this.rito && this.t - this.alignT > (this.ritoT ??= 10 + this.rng.next() * 5)) {
       this.rito = 1;
-      for (let H of this.hs) H.mem.lateR = 0, H.mem.calledT = void 0;
+      for (let H of this.hs) H.mem.lateR = 0, H.mem.calledT = void 0, H.mem.gapT = void 0;
       this.placeWaiting(), this.callT = this.t + (this.o.quick ? 14 : 24), this.ev("rito", "Fuori dai canapi: le contrade vanno a trattare con la rincorsa");
       return
      }
@@ -23883,7 +23883,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
    }
    uscita() {
-    for (let t of this.hs) t.mem.lateR = 0, t.mem.calledT = void 0;
+    for (let t of this.hs) t.mem.lateR = 0, t.mem.calledT = void 0, t.mem.gapT = void 0;
     this.uscite++, this.phase = "uscita", this.ev("uscita", "Uscita dai canapi e rientro nell'ordine stabilito"), this.placeWaiting()
    }
    drop(t) {
@@ -24090,7 +24090,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
     if (t.state === "chiamato") {
      let mv = Math.hypot(t.x - (t.mem.px ?? t.x), t.z - (t.mem.pz ?? t.z));
-     t.mem.px = t.x, t.mem.pz = t.z, t.mem.slowT = mv < .3 * e ? (t.mem.slowT ?? 0) + e : 0, t.mem.slowT > 2 && this.t - (t.mem.calledT ?? this.t) > 2 && (t.mem.ghost = this.t + 3, t.mem.slowT = 0)
+     t.mem.px = t.x, t.mem.pz = t.z, t.mem.slowT = mv < .3 * e ? (t.mem.slowT ?? 0) + e : 0, t.mem.slowT > 8 && (t.mem.slowT = 0)
     }
     if (t.state === "chiamato" && (t.mem.wp ?? 0) < 2 && this.ropeBack) {
      let W = n.at(n.sBack).w,
@@ -24098,13 +24098,16 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       o = r - t.x,
       l = a - t.z,
       c = Math.hypot(o, l);
-     t.h += Zn(Math.atan2(l, o), t.h) * Math.min(1, e * 2.5), t.v += (Math.min(2.4, .8 + c * .8) - t.v) * Math.min(1, e * 2), t.x += Math.cos(t.h) * t.v * e, t.z += Math.sin(t.h) * t.v * e, c < 1.1 && (t.mem.wp = (t.mem.wp ?? 0) + 1), this.t - (t.mem.calledT ?? this.t) > 30 && (t.mem.wp = 2);
+     // in fila al varco: si passa uno alla volta, chi e' chiamato dopo aspetta prima del paletto
+     let busy = !t.mem.wp && t.i !== this.player && this.hs.some(g => g !== t && g.i !== this.player && g.state === "chiamato" && ((g.mem.calledT ?? 0) < (t.mem.calledT ?? 0) && (g.mem.wp ?? 0) < 2 || (g.mem.wp ?? 0) >= 2 && g.dSlot < t.dSlot)),
+      hold = busy && c < 1.6;
+     t.h += Zn(Math.atan2(l, o), t.h) * Math.min(1, e * 2.5), t.v += ((hold ? 0 : Math.min(2.4, .8 + c * .8)) - t.v) * Math.min(1, e * 2), t.x += Math.cos(t.h) * t.v * e, t.z += Math.sin(t.h) * t.v * e, c < 1.1 && !busy && (t.mem.wp = (t.mem.wp ?? 0) + 1, t.mem.wp >= 2 && (t.mem.gapT = this.t)), this.t - (t.mem.calledT ?? this.t) > 30 && (t.mem.wp = 2);
      this.gait(t, t.v, e), this.reproject(t);
      return
     }
     if (t.state === "chiamato") {
      let [r, a] = n.world(n.sFront - kt.nose - .9, t.dSlot), o = r - t.x, l = a - t.z, c = Math.hypot(o, l), u = c > 1.6 ? Math.atan2(l, o) : i, sl = c < 1.6 ? Math.min(1, e * 1.4) : 0;
-     t.h += Zn(u, t.h) * Math.min(1, e * 2.5), t.v += ((c > 1.6 ? Math.min(2.6, c * .9) : 0) - t.v) * Math.min(1, e * 2), t.x += Math.cos(t.h) * t.v * e + o * sl, t.z += Math.sin(t.h) * t.v * e + l * sl, this.t - (t.mem.calledT ?? this.t) > 40 && this.placeAt(t, n.sFront - kt.nose - .9, t.dSlot), (c < .35 && Math.abs(Zn(i, t.h)) < .25 || this.t - (t.mem.calledT ?? this.t) > 40) && (t.state = "posizionato", t.v = 0, t.phi = Zn(t.h, i), t.yaw = t.phi, t.dT = t.dSlot)
+     t.h += Zn(u, t.h) * Math.min(1, e * 2.5), t.v += ((c > 1.6 ? Math.min(2.6, c * .9) : 0) - t.v) * Math.min(1, e * 2), t.x += Math.cos(t.h) * t.v * e + o * sl, t.z += Math.sin(t.h) * t.v * e + l * sl, this.t - (t.mem.gapT ?? t.mem.calledT ?? this.t) > 25 && this.placeAt(t, n.sFront - kt.nose - .9, t.dSlot), (c < .35 && Math.abs(Zn(i, t.h)) < .25 || this.t - (t.mem.calledT ?? this.t) > 40) && (t.state = "posizionato", t.v = 0, t.phi = Zn(t.h, i), t.yaw = t.phi, t.dT = t.dSlot)
     } else {
      t.mem.ang === void 0 && (t.mem.ang = t.i / this.hs.length * 6.2832), t.mem.ang += e * .15;
      let W = n.at(n.sBack - 16).w,
@@ -24132,7 +24135,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
     let w = n.at(t.s).w,
      inside = fr >= 0 && fr < kt.canapiGap - .6 && t.d < w - 3.2,
-     since = this.t - (t.mem.calledT ?? this.t);
+     since = this.t - (t.i === this.player ? t.mem.calledT ?? this.t : t.mem.gapT ?? this.t);
     if (t.state === "chiamato") {
      inside && Math.abs(t.phi) < .6 ? (t.state = "posizionato", t.v = 0, t.yaw = t.phi, t.dT = t.dSlot, t.badT = 0, this.ev("entrato", `${t.e.label} entra fra i canapi`, t.i)) : since > 25 && !t.mem.lateR ? (t.mem.lateR = 1, this.ev("mossiere", `${t.e.label}, entra al tuo posto!`, t.i), this.richiamo(t.i, !0)) : since > 45 && (this.ev("mossiere", `${t.e.label} non entra: tutti fuori, si rifà la chiamata`, t.i), this.uscita())
     } else t.state === "attesa" && inside && this.t - (t.mem.earlyT ?? -99) > 8 && (t.mem.earlyT = this.t, this.ev("mossiere", `${t.e.label}, esci! Non sei stata chiamata`, t.i), this.richiamo(t.i, !0))
@@ -24206,8 +24209,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      for (let r = n + 1; r < t.length; r++) {
       let a = t[n],
        o = t[r];
-      let pa = a.state === "posizionato" ? 3 : a.state === "chiamato" ? 4 : 1,
-       po = o.state === "posizionato" ? 3 : o.state === "chiamato" ? 4 : 1,
+      let pa = a.state === "posizionato" ? 3 : a.state === "chiamato" ? 4 + ((a.mem.calledT ?? 0) < (o.mem.calledT ?? 1e9) ? 3 : 0) : 1,
+       po = o.state === "posizionato" ? 3 : o.state === "chiamato" ? 4 + ((o.mem.calledT ?? 0) < (a.mem.calledT ?? 1e9) ? 3 : 0) : 1,
        ga = a.state === "chiamato" && this.t < (a.mem.ghost ?? -1) && o.state === "attesa" && o.i !== this.player || o.state === "chiamato" && this.t < (o.mem.ghost ?? -1) && a.state === "attesa" && a.i !== this.player;
       a.state === "corsa" && (pa = 1), o.state === "corsa" && (po = 1);
       let wa = po / (pa + po),
