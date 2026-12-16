@@ -1,0 +1,21 @@
+{
+ "about": "Cavallo da Palio (mezzosangue / anglo-arabo). Assi del modello: x in avanti (dalla coda al muso), y in alto dal suolo, z laterale. Unità: metri, secondi, kg.",
+ "real": {
+  "withers_height_m": {"min": 1.58, "max": 1.70, "source": "Anglo-Arabo Sardo: altezza 158-170 cm (Wikipedia, voce Sardinian Anglo-Arab, dati DAD-IS)"},
+  "withers_height_typical_m": {"value": 1.625, "source": "Anglo-arabo: altezza media 160-165 cm (Università di Teramo, dispensa razze equine)"},
+  "mass_kg": {"min": 450, "max": 600, "source": "Anglo-Arabo Sardo, Wikipedia/DAD-IS"},
+  "gallop": [
+   {"speed_ms": 16.63, "stride_length_m": 7.08, "stride_s": 0.43, "source": "Purosangue in corsa, GPS e sensori inerziali, Equine Vet J (doi 10.1111/EVJ.13370)"},
+   {"speed_ms": 17.3, "stride_frequency_hz": 2.34, "stride_length_m": 7.42, "source": "Purosangue, primo giro di gara, PubMed 33993952"},
+   {"speed_ms": 16.0, "stride_frequency_hz": 2.21, "stride_length_m": 7.25, "source": "Stessi cavalli, secondo giro (fatica), PubMed 33993952"}
+  ],
+  "duty_factor_top_speed": {"value": 0.2, "source": "Fattore di appoggio minimo vicino alla velocità massima, J Exp Biol 209:4389"}
+ },
+ "game": {
+  "model_withers_local_m": {"value": 1.72, "source": "misurato sul GLB V2 (profilo superiore del corpo, livello 0)"},
+  "scale_y_range": {"min": 0.95, "max": 1.05, "source": "src/horse.js riga 272"},
+  "gait_frequency_rule": "1.7 + 0.03 * v falcate per unità di 'falcata' (src/original.js, gait)"
+ },
+ "arbitrary": ["scale_y_range", "gait_frequency_rule"],
+ "tolerance": {"stride_length_rel": 0.12, "frequency_rel": 0.12, "duty_factor": [0.18, 0.35]}
+}
