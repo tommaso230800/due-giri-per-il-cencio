@@ -14,7 +14,13 @@ def make(n):
    for o in range(i2-i1):lm[i1+o]=j1+o
  def patch(num,old,new):
   k=lm.get(num-1)
-  assert k is not None and old in b[k], (num,old)
+  if k is None or old not in b[k]:
+   # allineamento mancante: stima la riga dal punto mappato piu' vicino e cerca lo stesso testo li' intorno
+   near=min(lm,key=lambda q:abs(q-(num-1)))
+   guess=lm[near]+(num-1-near)
+   c=[j for j in range(max(0,guess-300),min(len(b),guess+300)) if old in b[j] and base[num-1].strip()==b[j].strip()]
+   assert c, (num,old,k,b[k] if k is not None else None,guess)
+   k=min(c,key=lambda j:abs(j-guess))
   b[k]=b[k].replace(old,new,1)
  patch(25724,'await this.ui.wait(30), this.E.build(e)','await this.ui.wait(30), await prepareArt(this.E,p=>e(.78*p)), this.E.build(p=>e(.78+.22*p))')
  patch(22021,'{','{\n    if(art.horse) return new RaceHorse(t,e,i,n);')

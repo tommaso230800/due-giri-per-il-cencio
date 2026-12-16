@@ -21106,21 +21106,78 @@ diffuseColor.rgb *= mix(0.86,1.0,edge);`)
       d: _.w + 9
      })
     }
-    let [g, m] = Gs(945, 1335);
-    this.boxPos.set(g, this.height(g, m), m);
-    let b = new rt(new ie(7, 3.2, 5), new ct({
-     map: Vs(3, "#e8dcc6")
-    }));
-    b.position.set(g, this.boxPos.y + 1.6, m), b.castShadow = !0, this.group.add(b);
-    let y = new rt(new Hn(5.2, 1.6, 4), new ct({
-     color: 11027244
-    }));
-    y.rotation.y = Math.PI / 4, y.scale.set(1, 1, .75), y.position.set(g, this.boxPos.y + 4, m), this.group.add(y);
-    for (let x = 0; x < 6; x++) {
-     let [S, _] = Gs(890 + x * 22, 1420 + x * 10), A = new rt(new ie(3.5, 2.6, 3.5), new ct({
-      color: 15790056
-     }));
-     A.position.set(S, this.height(S, _) + 1.3, _), A.castShadow = !0, this.group.add(A)
+    // Box delle 12 contrade in alto, breve discesa, spiazzo e ingresso in pista vicino ai canapi (come alla Buca d'Andrea)
+    {
+     let sE = k.sFront + 6,
+      wE = k.at(sE).w,
+      [ax, az] = k.world(sE, wE),
+      [bx, bz] = k.world(sE, wE + 1),
+      ux = bx - ax,
+      uz = bz - az,
+      ul = Math.hypot(ux, uz) || 1;
+     ux /= ul, uz /= ul;
+     let tx = -uz,
+      tz = ux,
+      at = (d, t = 0) => [ax + ux * d + tx * t, az + uz * d + tz * t],
+      yaw = Math.atan2(-uz, ux),
+      plaster = new ct({
+       map: Vs(3, "#e8dcc6")
+      }),
+      sandM = new ct({
+       color: 12235130,
+       roughness: 1
+      }),
+      roofM = new ct({
+       color: 9127721,
+       roughness: .9
+      }),
+      add = (geo, mat, x, y, z, ry = yaw) => {
+       let o = new rt(geo, mat);
+       return o.position.set(x, y, z), o.rotation.y = ry, o.castShadow = !0, o.receiveShadow = !0, this.group.add(o), o
+      },
+      hMax = (d0, d1, w) => {
+       let h = -1 / 0;
+       for (let d = d0; d <= d1; d += 2)
+        for (let q = -w; q <= w; q += 2) h = Math.max(h, this.height(...at(d, q)));
+       return h
+      },
+      [sx, sz] = at(13),
+      hS = hMax(5, 21, 12) + .04;
+     // spiazzo in terra battuta e varco verso la pista (lastra spessa: il terreno in pendenza non la taglia)
+     add(new ie(16, 1.6, 24), sandM, sx, hS - .8, sz).castShadow = !1;
+     let [gx, gz] = at(2.5);
+     add(new ie(6, 1.6, 7), sandM, gx, Math.min(hS, hMax(0, 5, 3.5) + .03) - .8, gz).castShadow = !1;
+     // breve discesa dai box allo spiazzo
+     let [r0x, r0z] = at(21),
+      [r1x, r1z] = at(41),
+      hB = Math.max(hMax(41, 52, 22), hS) + 1.8,
+      len = Math.hypot(r1x - r0x, r1z - r0z),
+      road = new rt(new ie(5, .1, len + .6), sandM);
+     road.position.set((r0x + r1x) / 2, (hS + hB) / 2 - .03, (r0z + r1z) / 2), road.receiveShadow = !0, road.lookAt(r1x, hB, r1z), this.group.add(road);
+     // terrapieno con le scuderie: 12 box, uno per contrada, porte nei colori della contrada
+     let [px, pz] = at(47);
+     add(new ie(10, 6, 44), new ct({
+      color: 8754005,
+      roughness: 1
+     }), px, hB - 3, pz).castShadow = !1;
+     let [wx, wz] = at(48.5);
+     add(new ie(4.6, 3.1, 40.6), plaster, wx, hB + 1.55, wz);
+     add(new ie(6, .3, 42), roofM, wx - ux * .2, hB + 3.25, wz - uz * .2);
+     for (let c = 0; c < 12; c++) {
+      let off = (c - 5.5) * 3.35,
+       [dx, dz] = at(46.15, off),
+       col = Et[c].colori[1] ?? Et[c].colori[0];
+      add(new ie(.08, 2.3, 2.2), new ct({
+       color: col
+      }), dx, hB + 1.15, dz), add(new ie(.1, .5, 2.4), new ct({
+       color: Et[c].colori[0]
+      }), dx - ux * .01, hB + 2.55, dz)
+     }
+     this.spiazzo = new R(sx, hS, sz), this.boxPos.set(px, hB, pz), this.noTree = [
+      [sx, sz, 17],
+      [(r0x + r1x) / 2, (r0z + r1z) / 2, 14],
+      [px, pz, 26]
+     ]
     }
     for (let x of [30, 120, 200, 300, 390]) {
      let S = k.at(x),
@@ -21158,11 +21215,11 @@ diffuseColor.rgb *= mix(0.86,1.0,edge);`)
     for (let x = 0; x < 110; x++) {
      let S = x * 2.39996,
       _ = 116 + t.next() * 47;
-     e.push([Math.cos(S) * _, Math.sin(S) * _, +(t.next() > .73)])
+     (this.noTree ?? []).some(q => Math.hypot(Math.cos(S) * _ - q[0], Math.sin(S) * _ - q[1]) < q[2]) || e.push([Math.cos(S) * _, Math.sin(S) * _, +(t.next() > .73)])
     }
     for (let x = 0; x < k.L; x += 3.8) {
      let [S, _] = k.world(x, k.at(x).w + 25 + t.next() * 11);
-     Math.hypot(S - this.boxPos.x, _ - this.boxPos.z) > 16 && e.push([S, _, +(t.next() > .8)])
+     Math.hypot(S - this.boxPos.x, _ - this.boxPos.z) > 16 && !(this.noTree ?? []).some(q => Math.hypot(S - q[0], _ - q[1]) < q[2]) && e.push([S, _, +(t.next() > .8)])
     }
     for (let x = e.length - 1; x >= 0; x--) this.tvCams.some(S => Math.hypot(S.x - e[x][0], S.z - e[x][1]) < 14) && e.splice(x, 1);
     let i = new ve(.18, .28, 1, 6);
@@ -21266,7 +21323,12 @@ uniform float uTime; uniform vec3 uWind;`).replace("#include <begin_vertex>", `#
      let g = 8 + t.next() * 10,
       m = 8 + t.next() * 8,
       b = 6 + t.next() * 7,
-      y = this.height(p, v),
+      y = this.height(p, v);
+     if ((this.noTree ?? []).some(q => Math.hypot(p - q[0], v - q[1]) < q[2] + Math.max(g, m) * .75)) {
+      t.next();
+      continue
+     }
+     let
       x = new rt(new ie(g, b, m), i[d % i.length]);
      x.position.set(p, y + b / 2, v), x.rotation.y = t.next() * 3, this.group.add(x);
      let S = new rt(new Hn(Math.max(g, m) * .72, 2.2, 4), n);
@@ -21360,7 +21422,7 @@ uniform float uTime; uniform vec3 uWind;`).replace("#include <begin_vertex>", `#
     if (Z < 0) continue;
     let it = k.at(D).w + 4.6 + Math.pow(i.next(), 1.3) * 11,
      [tt, _t] = k.world(D, it);
-    t.out(tt, _t) < 3.8 || t.boxPos.distanceTo(new R(tt, t.boxPos.y, _t)) < 22 || t.tvCams.some(J => Math.hypot(J.x - tt, J.z - _t) < 5) || r.push([tt, t.height(tt, _t), _t, Z, D])
+    t.out(tt, _t) < 3.8 || t.boxPos.distanceTo(new R(tt, t.boxPos.y, _t)) < 22 || (t.noTree ?? []).some(q => Math.hypot(tt - q[0], _t - q[1]) < q[2] + 2) || t.tvCams.some(J => Math.hypot(J.x - tt, J.z - _t) < 5) || r.push([tt, t.height(tt, _t), _t, Z, D])
    }
    for (let D of t.tribune) {
     let Z = k.at(D.s),
@@ -24696,10 +24758,11 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    qualified() {
     return this.d.domenica.races.filter(e => e.kind === "batteria").flatMap(e => e.results.slice(0, 4).map(i => e.contrade[i]))
    }
-   recover(t, e) {
+   recover(t, e, k = this.d.domenica.box?.[t]?.cura ?? 0) {
+    // senza cure ai box il cavallo recupera circa met\xE0 della fatica; veterinario e recupero completo (a pagamento) recuperano di pi\xF9
     let i = this.d.domenica.energia[t],
      n = this.horseOf(t),
-     r = e >= 75 ? .7 : .55;
+     r = (e >= 75 ? .52 : .55) + BOXC.resa[k];
     return Xt(i + (1 - i) * r * (.6 + .8 * n.recupero), 0, 1)
    }
   },
@@ -24904,8 +24967,27 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   })
  }
 
+ // Sosta ai box dopo le batterie: cure a pagamento e doping (con rischio antidoping). Importi in migliaia di euro.
+ var BOXC = {
+  cura: [0, 4, 10],
+  resa: [0, .17, .34],
+  doping: 20,
+  multa: 30,
+  scoperta: .75
+ };
+ function dopa(h) {
+  return {
+   ...h,
+   velocita: Xt(h.velocita + .05, 0, 1),
+   spunto: Xt(h.spunto + .08, 0, 1),
+   tenuta: Xt(h.tenuta - .05, 0, 1),
+   rumore: Xt(h.rumore + .06, 0, 1),
+   dopato: !0
+  }
+ }
  function Kn(s, t, e, i, n, r = {}) {
   let a = e.map((d, h) => s.entrant(d, r.energy ? r.energy[h] : 1));
+  t === "finale" && a.forEach((d, h) => s.d.domenica?.box?.[e[h]]?.doping && (d.horse = dopa(d.horse)));
   hf(s, a, e, !!r.sunday);
   let o = s.alambicco(e),
    l = i ? i.map(d => e.indexOf(d)) : o.b1,
@@ -25885,7 +25967,9 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     let e = () => {
      Ft.init(), this.audioSectors()
     };
-    addEventListener("pointerdown", e), addEventListener("keydown", e), t.addEventListener("click", i => this.click3d(i)), this.bindOrbit(), window.APP = this
+    addEventListener("pointerdown", e), addEventListener("keydown", e), t.addEventListener("click", i => this.click3d(i)), this.bindOrbit(), window.APP = this, /[?&]test=/.test(location.search) && (window.TESTKIT = {
+     Kn, BOXC, csGet, dopa, Career: xi
+    })
    }
    async boot() {
     let t = ot("#lbar"),
@@ -26884,7 +26968,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      id: "rev",
      label: "Rivedi le partenze delle altre finaliste",
      key: "R"
-    }] : []], "side") === "rev" && await this.reviewStarts(n.filter(l => l !== i.me)), e === "Finale" && n.includes(i.me) && await this.accordiWindow("prima della finale", [n])
+    }] : []], "side") === "rev" && await this.reviewStarts(n.filter(l => l !== i.me)), e === "Finale" && await this.boxSosta(), e === "Finale" && n.includes(i.me) && await this.accordiWindow("prima della finale", [n])
    }
    async reviewStarts(t) {
     for (let e of t) {
@@ -26934,7 +27018,108 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     await this.raceLive(a, {
      drive: i && r,
      spectator: !i
-    }), Ih(t, a, e), this.raceMem.set("finale", a), t.recordSunday(zo(a, "finale", "Finale", e), a.hs.map(o => o.E)), await this.results(a, e, "Finale \u2014 ordine d'arrivo", null, i)
+    }), Ih(t, a, e), this.raceMem.set("finale", a), t.recordSunday(zo(a, "finale", "Finale", e), a.hs.map(o => o.E)), await this.results(a, e, "Finale \u2014 ordine d'arrivo", null, i), await this.antidoping()
+   }
+   boxCam(on) {
+    let b = this.E.buca;
+    if (!on || !b?.spiazzo) return;
+    let S = b.spiazzo,
+     B = b.boxPos,
+     ux = B.x - S.x,
+     uz = B.z - S.z;
+    this.runner = () => {
+     let g = this.E.camera,
+      m = Math.sin(this.t * .12) * .35;
+     g.position.set(S.x - ux * .25 - uz * m, S.y + 4.5, S.z - uz * .25 + ux * m), g.lookAt(B.x, B.y + 1.6, B.z), g.fov = 50, g.updateProjectionMatrix()
+    }
+   }
+   async boxSosta() {
+    let C = this.C,
+     d = C.d.domenica,
+     fin = C.qualified();
+    if (d.boxFatto) return;
+    d.box ??= {};
+    let K = csGet(C),
+     rng = new oe((C.d.seed ^ 1489013) >>> 0),
+     en = (c, k = 0) => C.recover(c, 75, k);
+    // le altre contrade decidono da sole, in base a quanto è stanco il cavallo e a quanto hanno in cassa
+    for (let c of fin) {
+     if (c === C.me) continue;
+     let cash = K ? K[c] : 100,
+      e = en(c),
+      b = {
+       cura: 0,
+       doping: !1,
+       costo: 0
+      };
+     e < .9 && cash > 30 && (b.cura = e < .72 && cash > 60 ? 2 : 1), rng.next() < .1 + (cash > 105 ? .08 : 0) && cash - BOXC.cura[b.cura] > BOXC.doping + 10 && (b.doping = !0), b.costo = BOXC.cura[b.cura] + (b.doping ? BOXC.doping : 0), K && (K[c] = Math.max(0, K[c] - b.costo)), d.box[c] = b
+    }
+    let mine = null;
+    if (fin.includes(C.me)) {
+     this.boxCam(!0);
+     let e = en(C.me),
+      pc = x => Math.round(Math.min(1, x) * 100) + "%",
+      cash = () => Lh(C),
+      cure = [{
+       id: "c0",
+       label: "Nessuna cura",
+       primary: !0,
+       key: "Invio"
+      }, ...[1, 2].filter(k => BOXC.cura[k] <= cash()).map(k => ({
+       id: "c" + k,
+       label: `${k===1?"Veterinario e massaggi":"Recupero completo"} \u2014 ${eur(BOXC.cura[k])} (${pc(en(C.me,k))})`
+      }))],
+      cu = await this.ui.ask("Ai box", `<p>Il cavallo esce dalla batteria e risale la breve discesa fino al suo box. Prima della finale puoi pagare il veterinario per farlo recuperare meglio.</p><p>Energia prevista alla finale: <b>${pc(e)}</b>. In cassa: <b>${eur(cash())}</b>.</p><p class="dim">Veterinario e massaggi: ${pc(en(C.me,1))}. Recupero completo (ghiaccio, idratazione, ossigeno): ${pc(en(C.me,2))}. Tutte le contrade in finale possono farlo.</p>`, cure, "side"),
+      k = +cu.slice(1);
+     mine = {
+      cura: k,
+      doping: !1,
+      costo: BOXC.cura[k]
+     }, C.d.budget -= mine.costo;
+     if (cash() >= BOXC.doping) {
+      let dp = await this.ui.ask("Una dose prima della finale?", `<p>Nel box qualcuno ti propone una sostanza: il cavallo parte pi\xF9 forte e tiene una velocit\xE0 di punta pi\xF9 alta, ma \xE8 pi\xF9 nervoso e cala prima nel secondo giro.</p><p>Costa <b>${eur(BOXC.doping)}</b>. Dopo la finale il vincitore va sempre al controllo antidoping, e altre due finaliste vengono sorteggiate. Se il controllo \xE8 positivo la contrada perde il Palio e paga una multa di ${eur(BOXC.multa)}.</p>`, [{
+       id: "no",
+       label: "No, corriamo puliti",
+       primary: !0,
+       key: "Invio"
+      }, {
+       id: "si",
+       label: `S\xEC \u2014 ${eur(BOXC.doping)}`
+      }], "side");
+      dp === "si" && (mine.doping = !0, mine.costo += BOXC.doping, C.d.budget -= BOXC.doping)
+     }
+     d.box[C.me] = mine, this.runner = null
+    }
+    d.boxFatto = 1, C.save(), csSave(C);
+    let altri = fin.filter(c => c !== C.me && d.box[c]?.cura).length;
+    altri && this.ui.toast(`Ai box: ${altri} ${altri===1?"contrada ha":"contrade hanno"} pagato il veterinario`, 3500)
+   }
+   async antidoping() {
+    let C = this.C,
+     d = C.d.domenica,
+     box = d.box ?? {},
+     res = C.d.palioResult;
+    if (!res || d.antidoping) return;
+    let rng = new oe((C.d.seed ^ 917333) >>> 0),
+     tested = [res[0], ...rng.shuffle(res.slice(1)).slice(0, 2)],
+     caught = tested.filter(c => box[c]?.doping && rng.next() < BOXC.scoperta),
+     K = csGet(C),
+     old = res[0];
+    d.antidoping = {
+     tested,
+     caught
+    };
+    for (let c of caught) c === C.me ? C.d.budget -= BOXC.multa : K && (K[c] = Math.max(0, K[c] - BOXC.multa));
+    caught.length && (C.d.palioResult = [...res.filter(c => !caught.includes(c)), ...caught], C.d.vincitore = C.d.palioResult[0], C.d.squalificate = caught), C.save(), csSave(C);
+    let lst = tested.map(c => `<tr><td>${Be(c)}</td><td>${caught.includes(c)?"<b>positivo \u2014 squalificata</b>":"negativo"}</td></tr>`).join(""),
+     msg = caught.includes(old) ? `<p>Il controllo sul cavallo di ${ht(Et[old].nome)} \xE8 positivo: la vittoria viene revocata. Il Palio va a <b>${ht(Et[C.d.vincitore].nome)}</b>.</p>` : caught.length ? "<p>Una finalista sorteggiata \xE8 risultata positiva: perde il piazzamento e paga la multa.</p>" : "<p>Tutti i controlli sono negativi: l'ordine d'arrivo resta quello.</p>",
+     me = box[C.me]?.doping && !caught.includes(C.me) ? tested.includes(C.me) ? "<p class=\"dim\">Il tuo cavallo era dopato ma il controllo non l'ha rilevato. \xC8 andata bene, stavolta.</p>" : "<p class=\"dim\">Il tuo cavallo era dopato, ma non sei stato sorteggiato per il controllo.</p>" : "";
+    await this.ui.ask("Controllo antidoping", `${msg}<table><tr><th>Contrada</th><th>Esito</th></tr>${lst}</table>${me}${caught.includes(C.me)?`<p>Multa: ${eur(BOXC.multa)}.</p>`:""}`, [{
+     id: "ok",
+     label: "Avanti",
+     primary: !0,
+     key: "Invio"
+    }], "side")
    }
    async epilogo() {
     let t = this.C,
