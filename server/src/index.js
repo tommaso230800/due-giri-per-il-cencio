@@ -33,7 +33,8 @@ app.get("/health", a(async (_req, res) => {
   if (pool) {
     try { await pool.query("SELECT 1"); db = true; } catch { db = false; }
   }
-  res.status(pool && !db ? 503 : 200).json({ ok: true, db, ora: new Date().toISOString() });
+  // il gioco resta online anche se il database non risponde: lo stato del database e' nel campo db
+  res.status(200).json({ ok: true, db, ora: new Date().toISOString() });
 }));
 
 // Configurazione aggiornabile senza nuova build
