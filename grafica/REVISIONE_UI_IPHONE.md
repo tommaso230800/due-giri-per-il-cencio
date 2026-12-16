@@ -75,3 +75,18 @@ Per misurare sul telefono: apri l'indirizzo con `?diag=1`, sia da Safari sia dal
 - Dati con fonti e test in `grafica/design/mezzosangue/` (json, plan.py, test_plan.py, misure_16dic.json).
 - **Galoppo:** a 14 m/s il gioco fa 2,03–2,24 falcate/s, lunghe 6,3–6,9 m, con appoggio del 22–28%. È entro il 12% dei purosangue misurati in gara: nessuna modifica.
 - **Altezza al garrese:** era 1,63–1,81 m. Ridotta del 4% (src/horse.js): ora è 1,57–1,70 m, come gli anglo-arabi (1,58–1,70 m). Il fantino e la visuale dalla sella seguono il cavallo.
+
+## 8. Richieste del 16/12, 11:32
+
+- **Tondino senza blocchi:** i cavalli si urtano, ma chi è chiamato ha la precedenza e chi aspetta si sposta. Se un cavallo chiamato resta fermo più di 2 s, per 3 s passa oltre i cavalli che aspettano (mai oltre il giocatore).
+- **Chiamate ogni 5 s:** il mossiere chiama la contrada successiva 5 s dopo la precedente, appena questa ha passato il varco del canapo, o comunque dopo 9 s. Dalla prima chiamata all'allineamento: 38–51 s in 8 gare.
+- **Prove senza soldi:**
+  - con la rincorsa e con le altre contrade si stringe solo il patto «domenica corriamo insieme», che diventa un'alleanza per batteria e finale;
+  - gli accordi con soldi (lasciami passare, non darmi noia, ostacola una contrada) valgono per domenica, i soldi restano impegnati e si pagano solo quando la contrada corre con te in batteria o in finale;
+  - alle prove non c'è l'asta della rincorsa.
+- **Rincorsa imprevedibile:** a ogni mossa ha un carattere a caso (impaziente, calcolatrice o furba).
+  - prima dell'invito si avvicina e si allontana a caso;
+  - aspetta tempi diversi, a volte entra senza allineamento perfetto, fa finte (fino a due) che innervosiscono i cavalli fra i canapi;
+  - parte con un ritmo diverso ogni volta;
+  - non sempre rispetta l'accordo pagato;
+  - in testa dopo 4 s in 2 gare su 8.

@@ -23450,10 +23450,25 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   }
   if (t.state === "rincorsa") {
    let p = e.wrapDelta(e.sBack - (t.s + kt.nose)),
-    v = o - 1.6;
+    v = o - 1.6,
+    // carattere della rincorsa, deciso a caso a ogni mossa: impaziente, calcolatrice o furba (finte)
+    rs = t.mem.rs ??= (() => {
+     let q = s.rng.next(),
+      st = q < .34 ? "impaziente" : q < .67 ? "calcolatrice" : "furba";
+     return {
+      st,
+      wd: 8 + s.rng.next() * 14,
+      wT: 0,
+      feints: st === "furba" ? 1 + (s.rng.next() < .5 ? 1 : 0) : s.rng.next() < .2 ? 1 : 0,
+      run: .42 + s.rng.next() * .4,
+      far: 6 + s.rng.next() * 9
+     }
+    })();
    if (t.dT = v, s.phase !== "invito") {
-    let g = 14 + Math.sin(s.t * .4 + t.i) * 4;
-    i.rhythm = 0, i.rein = p < g ? .8 : 0, i.steer = 0, p < g - 2 && (i.rein = 1);
+    // non sta ferma: si avvicina e si allontana a caso, a volte si porta quasi sul canapo
+    s.t >= rs.wT && (rs.wT = s.t + 2 + s.rng.next() * 5, rs.wd = s.rng.next() < .2 ? 3.5 + s.rng.next() * 3 : 8 + s.rng.next() * 16);
+    let g = rs.wd;
+    i.rhythm = p > g + 3 ? .25 : 0, i.rein = p < g ? .8 : 0, i.steer = 0, p < g - 2 && (i.rein = 1);
     return
    }
    if (t.mem.goT < 0) {
@@ -23465,19 +23480,28 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      let S = s.hs.find(_ => _.e.contrada === x);
      S && S.state === "posizionato" && s.badness(S) > .7 && (y += .25)
     }
-    if (t.e.favor !== void 0) {
+    if (t.e.favor !== void 0 && (rs.fedele ??= s.rng.next() < (rs.st === "calcolatrice" ? .95 : rs.st === "furba" ? .8 : .65))) {
      let P = s.hs[t.e.favor],
       ok = P && P.state === "posizionato" && s.badness(P) < .75 && Math.abs(P.v) < .7;
      y = ok && (m || b || s.tol) ? Math.max(y, .12 + .05 * g) : P && P.state === "posizionato" ? 0 : y
     }
-    g < 2.5 + 3 * (1 - (n?.rincorsa ?? .3)) && (y = 0), (t.mem.forceGo || s.rng.next() < y * .6) && (t.mem.goT = s.t, t.e.favor !== void 0 && (s.signalT = s.t, s.ev("segnale", "Occhio: la rincorsa ti fa il cenno, entra ora!", t.e.favor))), i.rhythm = 0, i.rein = p < 12 ? .9 : .1;
+    rs.st === "impaziente" ? (y = Math.max(y, b ? .06 : m ? .1 : g > 4 ? .02 : 0) * 1.4) : rs.st === "calcolatrice" && (y *= m ? .8 : .3);
+    let mw = (rs.st === "impaziente" ? 1 : rs.st === "calcolatrice" ? 4 : 2.5) + 3 * (1 - (n?.rincorsa ?? .3)) * (.5 + s.rng.next());
+    g < mw && (y = 0), (t.mem.forceGo || s.rng.next() < y * .6) && (t.mem.goT = s.t, rs.fAt = rs.feints > 0 && s.rng.next() < .8 ? .7 + s.rng.next() * 1.6 : -1, t.e.favor !== void 0 && rs.fAt < 0 && (s.signalT = s.t, s.ev("segnale", "Occhio: la rincorsa ti fa il cenno, entra ora!", t.e.favor))), i.rhythm = 0, i.rein = p < rs.far ? .9 : .1;
+    return
+   }
+   if (rs.fAt > 0 && s.t - t.mem.goT > rs.fAt) {
+    // finta: parte e si ferma, i cavalli fra i canapi si scompongono
+    rs.fAt = -1, rs.feints--, t.mem.goT = -1, s.ev("finta", `La rincorsa (${t.e.label}) fa una finta!`, t.i);
+    for (let h of s.hs) h.state === "posizionato" && (h.N = Math.min(1, h.N + .05 + .05 * s.rng.next()), s.rng.next() < .35 && (h.jl += (s.rng.next() - .5) * .8));
+    i.rhythm = 0, i.rein = 1;
     return
    }
    if (s.alt && p > 1) {
     i.rhythm = 0, i.rein = 1, t.v < .5 && (t.mem.goT = -1);
     return
    }
-   i.rein = 0, i.rhythm = p > 10 ? .55 : .95, i.steer = 0;
+   i.rein = 0, i.rhythm = p > 10 ? rs.run : .95, i.steer = 0;
    return
   }
   if (t.state !== "corsa" && t.state !== "arrivato") return;
@@ -23744,10 +23768,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     if (this.phase === "chiamate") {
      let pv = this.callIdx > 0 ? this.hs[this.order[this.callIdx - 1]] : null;
      pv && pv.state === "posizionato" && pv.mem.inT === void 0 && (pv.mem.inT = this.t);
-     if (this.t >= this.callT && this.callIdx < this.nCanapo && (!pv || pv.state === "posizionato" && this.t - pv.mem.inT >= (this.o.quick ? .6 : 1.5))) {
+     if (this.t >= this.callT && this.callIdx < this.nCanapo && (!pv || pv.state === "posizionato" && this.t - pv.mem.inT >= (this.o.quick ? .6 : 1.5) || !this.o.quick && ((pv.mem.wp ?? 0) >= 2 || this.t - pv.mem.calledT > 9))) {
       let i = this.order[this.callIdx],
        n = this.hs[i];
-      n.state = "chiamato", n.slot = this.callIdx, n.dSlot = this.slotD(this.callIdx), n.mem.calledT = this.t, this.ev("chiamata", `${n.e.label}`, i), this.callIdx++, this.callT = this.t + (this.o.quick ? .5 : 3.2)
+      n.state = "chiamato", n.slot = this.callIdx, n.dSlot = this.slotD(this.callIdx), n.mem.calledT = this.t, this.ev("chiamata", `${n.e.label}`, i), this.callIdx++, this.callT = this.t + (this.o.quick ? .5 : 5)
      }
      if (this.callIdx >= this.nCanapo && this.order.slice(0, -1).every(i => this.hs[i].state === "posizionato")) {
       this.phase = "allineamento", this.ropeBack = 1, this.alignT = this.t, this.alignedFor = 0;
@@ -24064,6 +24088,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      this.freeWalk(t, e, i);
      return
     }
+    if (t.state === "chiamato") {
+     let mv = Math.hypot(t.x - (t.mem.px ?? t.x), t.z - (t.mem.pz ?? t.z));
+     t.mem.px = t.x, t.mem.pz = t.z, t.mem.slowT = mv < .3 * e ? (t.mem.slowT ?? 0) + e : 0, t.mem.slowT > 2 && this.t - (t.mem.calledT ?? this.t) > 2 && (t.mem.ghost = this.t + 3, t.mem.slowT = 0)
+    }
     if (t.state === "chiamato" && (t.mem.wp ?? 0) < 2 && this.ropeBack) {
      let W = n.at(n.sBack).w,
       [r, a] = n.world(t.mem.wp ? n.sBack + 1 : n.sBack - 3, W - 1.6),
@@ -24178,7 +24206,13 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      for (let r = n + 1; r < t.length; r++) {
       let a = t[n],
        o = t[r];
-      if (!(Math.abs(a.x - o.x) > 4 || Math.abs(a.z - o.z) > 4))
+      let pa = a.state === "posizionato" ? 3 : a.state === "chiamato" ? 4 : 1,
+       po = o.state === "posizionato" ? 3 : o.state === "chiamato" ? 4 : 1,
+       ga = a.state === "chiamato" && this.t < (a.mem.ghost ?? -1) && o.state === "attesa" && o.i !== this.player || o.state === "chiamato" && this.t < (o.mem.ghost ?? -1) && a.state === "attesa" && a.i !== this.player;
+      a.state === "corsa" && (pa = 1), o.state === "corsa" && (po = 1);
+      let wa = po / (pa + po),
+       wo = pa / (pa + po);
+      if (!ga && !(Math.abs(a.x - o.x) > 4 || Math.abs(a.z - o.z) > 4))
        for (let l = -1; l <= 1; l++)
         for (let c = -1; c <= 1; c++) {
          let u = a.x + Math.cos(a.h) * i * l,
@@ -24193,7 +24227,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
           let b = p / g,
            y = v / g,
            x = (m - g) / 2;
-          a.x -= b * x, a.z -= y * x, o.x += b * x, o.z += y * x;
+          a.x -= b * x * 2 * wa, a.z -= y * x * 2 * wa, o.x += b * x * 2 * wo, o.z += y * x * 2 * wo;
           let S = [Math.cos(a.h) * a.v, Math.sin(a.h) * a.v],
            _ = [Math.cos(o.h) * o.v, Math.sin(o.h) * o.v],
            A = (_[0] - S[0]) * b + (_[1] - S[1]) * y;
@@ -26996,6 +27030,27 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     if (t.player >= 0 && !t.allyDone) {
      t.allyDone = 1;
      let mc = t.hs[t.player].e.contrada;
+     // accordi presi alle prove: valgono in batteria e in finale, e solo allora si pagano
+     if (this.C && (t.o.kind === "batteria" || t.o.kind === "finale")) {
+      let Kc = csGet(this.C);
+      for (let q of this.C.d.patti ?? []) {
+       if (q.done) continue;
+       let h = t.hs.find(g => g.i !== t.player && g.e.contrada === q.c);
+       if (!h) continue;
+       let tr = t.rng.next() < .1;
+       q.done = 1, this.C.d.budget -= q.soldi, Kc && (Kc[q.c] += q.soldi), t.deals[h.i] = {
+        stato: "accettato",
+        con: h.e.label,
+        tipo: q.tipo,
+        desc: q.desc,
+        soldi: q.soldi,
+        tradito: tr
+       };
+       tr || (q.tipo === "ostacola" ? (h.e.mark = [...h.e.mark ?? [], q.tgC].filter(g => g >= 0)) : q.tipo === "spazio" ? (h.e.allow = [...h.e.allow ?? [], t.player], h.e.declaredLine = "largo") : q.tipo === "pulita" && (h.e.mark = (h.e.mark ?? []).filter(g => g !== mc), h.e.allow = [...h.e.allow ?? [], t.player]));
+       t.ev("accordo", `Accordo delle prove con ${h.e.label}: ${q.desc} (pagati ${eur(q.soldi)})`, h.i)
+      }
+      this.C.save()
+     }
      for (let h of t.hs)
       if (h.i !== t.player && (this.C?.d.alleate ?? []).includes(h.e.contrada)) {
        h.e.allow = [...h.e.allow ?? [], t.player];
@@ -27141,7 +27196,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    }
    auction(t) {
     if (t.auc !== void 0) return;
-    t.auc = null;
+    if (t.auc = null, t.o.kind === "prova") return;
     let C = this.C,
      K = csGet(C),
      R = t.hs[t.rincorsa];
@@ -27254,7 +27309,9 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      W = C ? null : this.trainW ??= {
       budget: 100
      },
-     avail = () => C ? Lh(C) : W.budget,
+     prova = !!C && t.o.kind === "prova",
+     impegni = () => C ? (C.d.patti ?? []).filter(q => !q.done).reduce((a, q) => a + (q.soldi ?? 0), 0) : 0,
+     avail = () => C ? Lh(C) - impegni() : W.budget,
      me = t.hs[t.player],
      pay = (v, to) => {
       C ? (C.d.budget -= v, K && to >= 0 && (K[to] += v), C.save()) : W.budget -= v
@@ -27272,9 +27329,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       primary: !0,
       key: "Invio"
      }]),
-     text = rinc ? "«Sono di rincorsa. La mossa la do a chi paga di più: fammi la tua offerta.»" : inCanapi ? "«Parla piano, che il mossiere ci guarda. Che vuoi?»" : "«Che c'è? Fai presto che fra poco chiamano.»",
-     tipi = rinc ? [["rincorsa", "Entra quando sono pronto io: dammi la mossa"]] : inCanapi ? [["giu", "Spingi un cavallo verso il basso (verso la corda)"], ["su", "Spingi un cavallo verso l'alto (verso l'esterno)"], ["pulita", "Stai fermo e non darmi noia fra i canapi"], ["spazio", "Allo sgancio lasciami la corda"], ["ostacola", "Ostacola una rivale alla partenza"]] : [["ostacola", "Ostacola una rivale alla mossa e in partenza"], ["spazio", "Lasciami la corda, non stringermi"], ["pulita", "Partenza pulita: non darmi noia fra i canapi"], ["piano", "Non spingere: lascia correre gli altri"]],
-     needT = ty => ty === "ostacola" || ty === "giu" || ty === "su";
+     text = prova ? "«Sono le prove: qui soldi non ne girano. Se vuoi parliamo di domenica: i patti fatti adesso valgono per la batteria e per la finale.»" : rinc ? "«Sono di rincorsa. La mossa la do a chi paga di più: fammi la tua offerta.»" : inCanapi ? "«Parla piano, che il mossiere ci guarda. Che vuoi?»" : "«Che c'è? Fai presto che fra poco chiamano.»",
+     tipi = prova ? rinc ? [["patto", "Domenica corriamo insieme (patto, senza soldi)"]] : [["patto", "Domenica corriamo insieme (patto, senza soldi)"], ["d_spazio", "Per domenica: lasciami passare (pagato domenica)"], ["d_pulita", "Per domenica: non darmi noia (pagato domenica)"], ["d_ostacola", "Per domenica: ostacola una contrada (pagato domenica)"]] : rinc ? [["rincorsa", "Entra quando sono pronto io: dammi la mossa"]] : inCanapi ? [["giu", "Spingi un cavallo verso il basso (verso la corda)"], ["su", "Spingi un cavallo verso l'alto (verso l'esterno)"], ["pulita", "Stai fermo e non darmi noia fra i canapi"], ["spazio", "Allo sgancio lasciami la corda"], ["ostacola", "Ostacola una rivale alla partenza"]] : [["ostacola", "Ostacola una rivale alla mossa e in partenza"], ["spazio", "Lasciami la corda, non stringermi"], ["pulita", "Partenza pulita: non darmi noia fra i canapi"], ["piano", "Non spingere: lascia correre gli altri"]],
+     needT = ty => ty === "ostacola" || ty === "giu" || ty === "su" || ty === "d_ostacola",
+     tgList = prova ? [...Array(12).keys()].filter(c => c !== me.e.contrada && c !== h.e.contrada).map(c => [c, Et[c].nome]) : others.map(g => [g.i, g.e.label]);
     if (riv) await ok("Niente da fare", t.angry?.[h.i] ? "«Ci hai nerbato il cavallo e ora vieni a chiedere favori? Scordatelo.»" : `«Con voi? Siamo rivali: con ${ht(Et[me.e.contrada].nome)} nessun accordo, mai.»`), t.deals[h.i] = {
      stato: "rifiutato"
     };
@@ -27283,13 +27341,15 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       let mx = avail(),
        o = this.ui.panel(`<h2>${rinc?"Trattativa con la rincorsa":inCanapi?"Fra i canapi con":"Parli con"} — ${Go(h.e.contrada)}${ht(h.e.label)}</h2><p>${text}</p><p class="dim">Disponibili: <b>${eur(mx)}</b>${C?"":" (budget dell'allenamento)"}</p>
        <label style="display:block;margin:8px 0">Cosa chiedi<br><select id="dty" style="width:100%">${tipi.map(g=>`<option value="${g[0]}">${ht(g[1])}</option>`).join("")}</select></label>
-       <label style="display:none;margin:8px 0" id="dtgw">Quale cavallo<br><select id="dtg" style="width:100%">${others.map(g=>`<option value="${g.i}">${ht(g.e.label)}</option>`).join("")}</select></label>
-       <label>Offerta: <input id="dof" type="number" inputmode="numeric" min="1000" step="1000" max="${mx*1e3}" value="${Math.min(ask ?? 5,mx)*1e3}" style="width:130px"> €</label>
+       <label style="display:none;margin:8px 0" id="dtgw">Quale cavallo<br><select id="dtg" style="width:100%">${tgList.map(g=>`<option value="${g[0]}">${ht(g[1])}</option>`).join("")}</select></label>
+       <label id="dofw">Offerta: <input id="dof" type="number" inputmode="numeric" min="1000" step="1000" max="${mx*1e3}" value="${Math.min(ask ?? 5,mx)*1e3}" style="width:130px"> €</label>
        <div class="btns"><button class="pri" id="dgo">Proponi</button>${ask&&ask<=mx?`<button id="dacc">Accetta ${eur(ask)}</button>`:""}<button id="dno">Lascia perdere</button></div>`, "panel talkpanel"),
        sy = ot("#dty", o),
        sw = ot("#dtgw", o),
        upd = () => {
-        sw.style.display = needT(sy.value) ? "block" : "none"
+        sw.style.display = needT(sy.value) ? "block" : "none", ot("#dofw", o).style.display = sy.value === "patto" ? "none" : "";
+        let ab = o.querySelector("#dacc");
+        ab && (ab.style.display = sy.value === "patto" ? "none" : "")
        };
       this.lastTy && tipi.some(g => g[0] === this.lastTy) && (sy.value = this.lastTy), this.lastTg != null && needT(sy.value) && (ot("#dtg", o).value = this.lastTg), sy.onchange = upd, upd();
       let wch = await new Promise(g => {
@@ -27299,9 +27359,31 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       });
       if (wch === "x") break;
       let ty = sy.value,
-       tg = needT(ty) ? t.hs[+ot("#dtg", o).value] : null,
+       tg = needT(ty) && !prova ? t.hs[+ot("#dtg", o).value] : null,
+       tgC = prova && needT(ty) ? +ot("#dtg", o).value : -1,
        of = wch === "acc" ? ask : Math.round((+ot("#dof", o).value || 0) / 1e3);
       this.lastTg = tg ? tg.i : null;
+      if (ty === "patto") {
+       // patto senza soldi: dipende dalla fiducia fra le contrade
+       let fi = C.d.fiducia?.[h.e.contrada] ?? .5,
+        gia = (C.d.alleate ?? []).includes(h.e.contrada);
+       if (gia) {
+        await ok("Già d'accordo", "«Te l'ho già detto: domenica siamo insieme.»");
+        break
+       }
+       if (t.rng.next() < .25 + .55 * fi) {
+        C.d.alleate = [...new Set([...C.d.alleate ?? [], h.e.contrada])], C.d.fiducia && (C.d.fiducia[h.e.contrada] = Xt(fi + .05, 0, 1)), C.save(), t.deals[h.i] = {
+         stato: "accettato",
+         con: h.e.label,
+         tipo: "patto",
+         desc: "Domenica corriamo insieme",
+         soldi: 0
+        }, t.ev("accordo", `Patto con ${h.e.label}: domenica corrono insieme`, h.i), C.note?.(`Patto alle prove con ${h.e.label}: domenica corriamo insieme`), await ok("Patto fatto", "«Va bene. Domenica siamo insieme: ci guardiamo le spalle.»</p><p class=\"dim\">Vale per la batteria e per la finale. Nessun soldo.", "Torna in Buca")
+       } else C.d.fiducia && (C.d.fiducia[h.e.contrada] = Xt(fi - .02, 0, 1)), t.deals[h.i] = {
+        stato: "rifiutato"
+       }, await ok("Per ora no", "«Domenica è lontana. Vediamo come vanno le prove, poi ne riparliamo.»");
+       break
+      }
       if (this.lastTy = ty, of < 1 || of > avail()) {
        text = `Non puoi offrire ${eur(of)}: ne hai ${eur(avail())}.`;
        continue
@@ -27312,7 +27394,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       }
       let {
        price: pr
-      } = this.dealPrice(t, h, ty, tg);
+      } = this.dealPrice(t, h, ty.replace("d_", ""), tg);
+      prova && (pr *= 2);
       tries++;
       let au = rinc && t.auc && t.auc.i !== me.i ? t.auc : null;
       if (au && of <= au.amt) {
@@ -27328,6 +27411,25 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       let ng = neg[k2];
       au && (ng.floor = Math.max(ng.floor, au.amt + 1), ng.ask = Math.max(ng.ask, au.amt + 1));
       let hr = hg(ng, of, t.rng);
+      if (hr.res === "ok" && prova) {
+       // accordo per domenica: i soldi restano impegnati e si pagano solo quando l'accordo vale, in batteria o in finale
+       of = hr.v;
+       let desc = tipi.find(g => g[0] === ty)[1].replace(/ \(pagato domenica\)/, "") + (tgC >= 0 ? ` (${Et[tgC].nome})` : "");
+       C.d.patti = [...C.d.patti ?? [], {
+        c: h.e.contrada,
+        tipo: ty.replace("d_", ""),
+        tgC,
+        soldi: of,
+        desc
+       }], C.save(), t.deals[h.i] = {
+        stato: "accettato",
+        con: h.e.label,
+        tipo: ty,
+        desc,
+        soldi: of
+       }, t.ev("accordo", `Accordo con ${h.e.label} per domenica: ${desc}`, h.i), C.note?.(`Accordo alle prove con ${h.e.label} per domenica: ${desc}, ${eur(of)}`), await ok("D'accordo per domenica", `«Affare fatto. I soldi domenica, quando mi presento al canapo.»</p><p class="dim">Impegnati ${eur(of)}: li paghi solo se domenica corrono con te. Disponibili ora ${eur(avail())}.`, "Torna in Buca");
+       break
+      }
       if (hr.res === "ok") {
        of = hr.v, pay(of, h.e.contrada);
        let tr = t.rng.next() < .1 + (ty === "piano" ? .08 : 0) + (rinc ? .04 : 0),
@@ -27483,7 +27585,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       this.ui.sub("Mossiere", e.text, "scoppio"), this.ui.toast(e.text, 3e3), i?.e.jockey && this.C && i.e.contrada === this.C.me && (this.C.d.jockeys[i.e.jockey.id] && (this.C.d.jockeys[i.e.jockey.id].squalificato = 2), this.C.save());
       break;
      case "rito":
-      this.ui.sub("Mossiere", e.text), Ft.say("Fuori dai canapi"), t.player >= 0 && t.player === t.rincorsa ? this.curDrive && !t.hs[t.player].aiCtl && this.ritoVisits(t) : (this.auction(t), t.player >= 0 && this.ui.toast(`Si tratta con la rincorsa (${t.hs[t.rincorsa].e.label}): vai anche tu${matchMedia("(pointer: coarse)").matches?" con il pulsante Rincorsa":", tasto R"}`, 2600));
+      this.ui.sub("Mossiere", e.text), Ft.say("Fuori dai canapi"), t.o.kind === "prova" ? t.player >= 0 && this.ui.toast("Alle prove niente soldi: con la rincorsa e le altre si fanno patti per domenica", 2600) : t.player >= 0 && t.player === t.rincorsa ? this.curDrive && !t.hs[t.player].aiCtl && this.ritoVisits(t) : (this.auction(t), t.player >= 0 && this.ui.toast(`Si tratta con la rincorsa (${t.hs[t.rincorsa].e.label}): vai anche tu${matchMedia("(pointer: coarse)").matches?" con il pulsante Rincorsa":", tasto R"}`, 2600));
       break;
      case "tollera":
       this.ui.sub("Mossiere", e.text);
@@ -27493,6 +27595,9 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       break;
      case "segnale":
       i && i.i === t.player && (this.ui.sub("Rincorsa", e.text, "scoppio"), this.ui.toast("ORA! La rincorsa sta entrando", 1600));
+      break;
+     case "finta":
+      t.player >= 0 && t.player !== t.rincorsa && this.ui.sub("Piazza", "Finta della rincorsa! Tieni fermo il cavallo");
       break;
      case "lanciato":
       i && i.i === t.player && this.ui.sub("Fantino", e.text);
