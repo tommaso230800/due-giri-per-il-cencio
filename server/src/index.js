@@ -16,6 +16,8 @@ app.use(express.static(pubblica, {
     if (path.endsWith(".wasm")) res.type("application/wasm");
     if (path.endsWith(".ktx2")) res.type("image/ktx2");
     if (path.endsWith(".glb")) res.type("model/gltf-binary");
+    // index.html sempre riconvalidato: un'icona sulla Home riceve subito la nuova versione
+    if (path.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
   },
 }));
 

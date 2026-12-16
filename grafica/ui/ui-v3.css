@@ -1,0 +1,125 @@
+/* ===== Revisione interfaccia v3: iPhone (Safari e Home), iPad, PC ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:100%;height:100dvh;overscroll-behavior:none}
+:root{
+ --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
+ --gx:max(12px,var(--sal));--gr:max(12px,var(--sar));--gt:max(10px,var(--sat));
+ --ivory:#fff6e2;--panel:#10171bf0;--rule:#fff2d52b
+}
+body{text-rendering:optimizeLegibility}
+#ui{padding:0}
+
+/* --- blocco informativo unico in alto a sinistra --- */
+#hud{left:var(--gx);top:var(--gt);max-width:min(260px,40vw);font-family:Barlow,system-ui,sans-serif}
+#hud.on{display:flex;flex-direction:column;align-items:flex-start}
+.hc{background:var(--panel);border-left:3px solid var(--gold);border-radius:4px;padding:5px 9px 6px;box-shadow:0 4px 14px #0006;color:var(--ivory);width:max-content;max-width:100%}
+.hc .lab{display:block;font:600 clamp(9px,.55vw + .7vh,11px)/1.15 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.hc-id{display:flex;align-items:center;gap:7px}
+.hc-id .cst{width:auto;height:clamp(26px,2.4vh + 17px,38px);flex:none;filter:drop-shadow(0 1px 2px #000a)}
+.hc-id b{display:block;font:700 clamp(17px,.9vw + 1.6vh,27px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.hc-st,.hc-race,.hc-gap,.hc-bars,.hc-feel{margin-top:4px;padding-top:4px;border-top:1px solid var(--rule)}
+.hc-st{display:flex;align-items:baseline;gap:6px}
+.hc-st b{display:block;font:700 clamp(15px,.6vw + 1.3vh,22px)/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.hc-race{display:grid;grid-template-columns:repeat(4,auto);gap:0 10px;justify-content:start}
+.hc-race b,.hc-gap b{display:block;font:700 clamp(15px,.7vw + 1.4vh,24px)/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc-race .w b{min-width:4.6ch}
+.hc-gap{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.hc-gap .lab{flex-basis:100%}
+.hc-gap b{min-width:5.2ch}
+.hc-gap span:last-child{font:500 12px Barlow,sans-serif;color:#d9d2c3}
+.hc-bars{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font:500 clamp(10.5px,.35vw + .85vh,13px)/1 Barlow,sans-serif}
+.hc-bars>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:1px 4px;min-width:76px}
+.hc-bars span{color:#e4ddcd}
+.hc-bars em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ivory)}
+.hc-m{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:#ffffff24;position:relative;overflow:hidden;margin-top:2px}
+.hc-m>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.hc-feel{font:500 12px/1.25 Barlow,sans-serif;color:#e4ddcd}
+/* suggerimenti in un'area dedicata, a capo naturale */
+.hc-hints{margin-top:5px;width:min(220px,36vw)}
+#hud .hint{display:block;margin:0 0 4px;font:600 clamp(12px,.4vw + .9vh,15px)/1.25 Barlow,sans-serif;padding:4px 8px;border-radius:3px;background:#ffdc94;color:#13191c;box-shadow:0 2px 8px #0005}
+#hud .hint[style*="background"]{color:#fff}
+
+/* --- barra di visuale in alto a destra: icone, 44 x 44 --- */
+.t-top{top:var(--gt);right:var(--gr);left:auto;transform:none;gap:0;background:#0d1418e6;border:1px solid #ffffff38;border-radius:8px;overflow:hidden;pointer-events:auto}
+.t-top button,.t-top button:hover{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#fff;display:grid;place-items:center;font-size:0}
+.t-top button+button{border-left:1px solid #ffffff24}
+.t-top svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.t-top button:active{background:#ffffff2e}
+.t-top button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+@media (hover:hover) and (pointer:fine){.t-top button:hover{background:#ffffff1c}}
+
+/* --- hover solo dove esiste davvero --- */
+@media (hover:none),(pointer:coarse){
+ button:hover{background:rgba(255,255,255,.08)}
+ button.pri:hover{background:#ffda93}
+ .t-btn:hover{background:#0b1419a6}
+ .t-top button:hover{background:transparent}
+ .whipbtn:hover,.talkbar .hitb:hover{background:#7a1f12}
+ .capbar button:hover{background:#12181cdb}
+ .menu button:hover{background:#171b20b3;transform:none}
+ .menu button.pri:hover{background:var(--gold)}
+ .extras button:hover{color:#f8eed8}
+}
+
+/* --- minimappa ancorata sotto la barra (3:2) --- */
+#map{top:calc(var(--gt) + 54px);bottom:auto;right:var(--gr);width:clamp(96px,10vw + 20px,170px);height:auto;aspect-ratio:3/2}
+
+/* --- sottotitoli in gara: fascia alta fra blocco informativo e barra --- */
+body.racing #subs{top:var(--gt);bottom:auto;left:calc(var(--gx) + min(262px,41vw));right:calc(var(--gr) + 196px);width:auto;transform:none}
+body.racing .sub{font-size:clamp(12px,.4vw + .9vh,16px);line-height:1.25;text-align:center;max-width:100%;padding:4px 10px}
+
+/* --- comandi touch --- */
+.t-stick span,.t-ritmo span{font:600 12px Barlow,sans-serif;color:#eee}
+.t-rich{font-size:14px}
+.talkbar button{min-height:44px}
+
+/* Telefoni e schermi bassi in orizzontale: un'unica griglia di riferimento */
+@media (orientation:landscape) and (max-height:540px){
+ :root{--cb:calc(var(--sab) + 20px);--lx:max(16px,var(--sal));--rx:max(16px,var(--sar))}
+ .t-stick{left:var(--lx);bottom:var(--cb);width:124px;height:76px}
+ .t-knob{width:50px;height:50px}
+ .t-right{right:var(--rx);bottom:var(--cb);gap:8px}
+ .t-ritmo{width:56px;height:106px}
+ .t-rich{min-height:46px;min-width:74px;font-size:13px;padding:6px 8px}
+ .t-stick span,.t-ritmo span{bottom:-17px}
+ .whipbtn,.whipbtn:hover{left:calc(var(--lx) + 134px);right:auto;bottom:calc(var(--cb) + 16px);min-width:70px;min-height:44px;padding:6px 10px}
+ /* inviti e azioni: fascia bassa libera fra i due gruppi, sopra l'indicatore Home */
+ .talkbar{left:max(calc(50% + 24px),calc(var(--lx) + 220px));right:calc(var(--rx) + 152px);bottom:calc(var(--sab) + 8px);transform:none;max-width:none;justify-content:flex-end;flex-wrap:wrap-reverse;gap:6px}
+ /* almeno 200px di fascia anche sui telefoni stretti */
+ @supports (left:min(1px,2px)){.talkbar{left:min(max(calc(50% + 24px),calc(var(--lx) + 220px)),calc(100% - var(--rx) - 152px - 200px))}}
+ .talkbar button{min-height:44px;font-size:13.5px;padding:6px 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #hud{max-width:224px}
+ .hc-hints{width:212px}
+ body.racing #subs{left:calc(var(--gx) + 232px)}
+ #toast{top:auto;bottom:calc(var(--sab) + 62px)}
+ body.racing #toast{top:calc(var(--gt) + 50px);bottom:auto}
+ #topbar{padding:5px 10px;font-size:15px}
+}
+/* telefoni stretti (667 x 375): meno spazio al centro */
+@media (orientation:landscape) and (max-height:540px) and (max-width:700px){
+ .t-stick{width:114px}
+ .whipbtn,.whipbtn:hover{left:calc(var(--lx) + 122px);min-width:64px}
+ .talkbar button{font-size:12.5px;padding:6px 9px}
+ body.racing #subs{right:calc(var(--gr) + 184px)}
+}
+
+/* PC e tablet: stesse proporzioni, scala con clamp */
+@media (min-height:541px){
+ #hud{max-width:min(340px,34vw)}
+ .hc{padding:8px 12px 9px;min-width:210px}
+ .hc-hints{width:min(340px,34vw)}
+ body.racing #subs{left:calc(var(--gx) + min(360px,36vw));right:calc(var(--gr) + 220px)}
+}
+
+/* verticale: blocco sotto la barra e comandi invariati */
+@media (orientation:portrait){
+ body.racing #subs{left:50%;right:auto;top:auto;bottom:calc(22vh + 110px + var(--sab));width:min(92vw,520px);transform:translateX(-50%)}
+ #map{top:calc(var(--gt) + 104px)}
+ .hc-hints{width:min(300px,60vw)}
+}
+
+/* in gara niente sfocatura dello sfondo 3D: costa su iPhone */
+body.racing .panel,body.racing .wide,body.racing .side{-webkit-backdrop-filter:none;backdrop-filter:none;background:#10171bf4}
+
+/* etichetta della telecamera sulla rincorsa: una riga */
+.pipl span{white-space:nowrap;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;font-size:10px}
