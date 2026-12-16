@@ -1,3 +1,5 @@
+// quota del terreno fuori pista (scuderie, discesa, spiazzo), impostata dalla scena della Buca
+let groundHook=null;
 // Comb adjoining locks along the crest. Each tapered lock has solid roots and a fringed tip.
 function hair(tail,fine=true){
  const rng=new oe(tail?1709:1108),p=[],uv=[],indices=[],col=[];
@@ -297,7 +299,7 @@ class RaceHorse {
   for(const s of bones)s.dispose();
   for(const m of materials){if(m.map?.isCanvasTexture&&m.map!==fiberAtlas)m.map.dispose();m.dispose()}
  }
- place(x,y,z,angle){this.root.position.set(x,y,z);this.root.rotation.y=-angle}
+ place(x,y,z,angle){this.root.position.set(x,groundHook?groundHook(x,z):y,z);this.root.rotation.y=-angle}
  startle(){if(this.idleT-this.startleT>2)this.startleT=this.idleT}
  pose(speed,phase,turn,nervous,dt,tired=0){
   speed=Math.abs(speed);const t=this.idleT+=dt,step=phase*Th,v=blend(.08,1.04,speed),trot=blend(2.05,3.2,speed),run=blend(4.5,6.85,speed),fast=blend(9,16,speed);

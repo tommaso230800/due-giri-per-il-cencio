@@ -21145,8 +21145,11 @@ diffuseColor.rgb *= mix(0.86,1.0,edge);`)
       hS = hMax(5, 21, 12) + .04;
      // spiazzo in terra battuta e varco verso la pista (lastra spessa: il terreno in pendenza non la taglia)
      add(new ie(16, 1.6, 24), sandM, sx, hS - .8, sz).castShadow = !1;
-     let [gx, gz] = at(2.5);
-     add(new ie(6, 1.6, 7), sandM, gx, Math.min(hS, hMax(0, 5, 3.5) + .03) - .8, gz).castShadow = !1;
+     // varco: rampa dal bordo pista (quota 0) allo spiazzo
+     let [g0x, g0z] = at(-.3),
+      [g1x, g1z] = at(5.3),
+      gate = new rt(new ie(7, .12, Math.hypot(g1x - g0x, g1z - g0z, hS) + .2), sandM);
+     gate.position.set((g0x + g1x) / 2, hS / 2 - .04, (g0z + g1z) / 2), gate.receiveShadow = !0, gate.lookAt(g1x, hS - .04, g1z), this.group.add(gate);
      // breve discesa dai box allo spiazzo
      let [r0x, r0z] = at(21),
       [r1x, r1z] = at(41),
@@ -21173,11 +21176,55 @@ diffuseColor.rgb *= mix(0.86,1.0,edge);`)
        color: Et[c].colori[0]
       }), dx - ux * .01, hB + 2.55, dz)
      }
-     this.spiazzo = new R(sx, hS, sz), this.boxPos.set(px, hB, pz), this.noTree = [
+     this.boxFrame = {
+      ax,
+      az,
+      ux,
+      uz,
+      hS,
+      hB
+     }, groundHook = (X, Z) => this.groundY(X, Z), this.spiazzo = new R(sx, hS, sz), this.boxPos.set(px, hB, pz), this.noTree = [
       [sx, sz, 17],
       [(r0x + r1x) / 2, (r0z + r1z) / 2, 14],
       [px, pz, 26]
      ]
+     // varco nello steccato e nella ringhiera esterna davanti allo spiazzo
+     {
+      let sG = sE,
+       rings = [this.ring(x => x + .35, 8), this.ring(x => x + 1.6, 8)],
+       sOf = j => k.S[j * 8]?.s ?? j * 8 * k.L / k.N,
+       cut = j => Math.abs(k.wrapDelta(sOf(j) - sG)) < 4.2,
+       zero = new Ot().makeScale(0, 0, 0),
+       m = new Ot(),
+       pos = new R(),
+       near = (v, x, z) => Math.abs(v.x - x) < .05 && Math.abs(v.z - z) < .05;
+      for (let o of [...this.group.children])
+       for (let rg of rings) {
+        let L = rg.length,
+         P = o.geometry?.parameters;
+        if (o.isInstancedMesh && (o.count === L || o.count === 2 * L)) {
+         o.getMatrixAt(0, m), pos.setFromMatrixPosition(m);
+         let two = o.count === 2 * L;
+         if (!(two ? near(pos, (rg[0].x + rg[1].x) / 2, (rg[0].z + rg[1].z) / 2) : near(pos, rg[0].x, rg[0].z))) continue;
+         for (let q = 0; q < o.count; q++) {
+          let j = two ? q >> 1 : q;
+          (cut(j) || two && cut((j + 1) % L)) && o.setMatrixAt(q, zero)
+         }
+         o.instanceMatrix.needsUpdate = !0
+        } else if (P?.closed && P.path?.points?.length === L && near(P.path.points[0], rg[0].x, rg[0].z)) {
+         let j0 = 0;
+         for (; j0 < L && !cut(j0);) j0++;
+         for (; j0 < 2 * L && cut(j0 % L);) j0++;
+         let pts = [];
+         for (let q = 0; q < L; q++) {
+          let j = (j0 + q) % L;
+          if (cut(j)) break;
+          pts.push(P.path.points[j])
+         }
+         pts.length > 3 && (o.geometry.dispose(), o.geometry = new vn(new Ki(pts, !1), P.tubularSegments, P.radius, P.radialSegments, !1))
+        }
+       }
+     }
     }
     for (let x of [30, 120, 200, 300, 390]) {
      let S = k.at(x),
@@ -21186,6 +21233,17 @@ diffuseColor.rgb *= mix(0.86,1.0,edge);`)
     }
    }
    tribune = [];
+   // quota del terreno percorribile fuori pista: scuderie, discesa, spiazzo e varco (in pista resta .02)
+   groundY(x, z) {
+    let f = this.boxFrame;
+    if (!f) return .02;
+    let X = x - f.ax,
+     Z = z - f.az,
+     d = X * f.ux + Z * f.uz,
+     q = -X * f.uz + Z * f.ux,
+     a = Math.abs(q);
+    return d < -.3 ? .02 : d <= 5.3 && a <= 3.6 ? .02 + (f.hS - .02) * Math.max(0, (d + .3) / 5.6) : d <= 21 && a <= 12.2 ? f.hS : d <= 41.5 && a <= 2.6 ? f.hS + (f.hB - f.hS) * Math.max(0, (d - 21) / 20.5) : d <= 52 && a <= 22 && d > 41.5 ? f.hB : .02
+   }
    buildTrees() {
     let t = new oe(21),
      e = [];
@@ -22747,7 +22805,7 @@ vCoat=position;`), w.fragmentShader = `varying vec3 vCoat;
     }
     if (i) {
      for (let h of i.hs)
-      if (h.foot && h.v > 1.5) {
+      if (h.foot && h.v > 1.5 && h.state !== "box") {
        let f = k.at(h.s);
        for (let p = 0; p < 4; p++)
         if (h.foot & 1 << p) {
@@ -23680,7 +23738,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    uscite = 0;
    winnerT = -1;
    constructor(t) {
-    this.o = t, this.rng = new oe(t.seed), this.player = t.player ?? -1, this.finishDist = this.T.wrap(this.T.sPaletto - this.T.sFront) + 2 * this.T.L, this.order = t.busta1.slice(), t.entrants.forEach((e, i) => this.hs.push(this.mkHorse(e, i))), this.hs.forEach(() => this.rec.push(new Float32Array(270 * 400))), this.placeWaiting(), this.ev("inizio", t.label ?? "Corsa")
+    this.o = t, this.rng = new oe(t.seed), this.player = t.player ?? -1, this.finishDist = this.T.wrap(this.T.sPaletto - this.T.sFront) + 2 * this.T.L, this.order = t.busta1.slice(), t.entrants.forEach((e, i) => this.hs.push(this.mkHorse(e, i))), this.hs.forEach(() => this.rec.push(new Float32Array(270 * 400))), this.placeWaiting(), t.giro && this.startGiro(), this.ev("inizio", t.label ?? "Corsa")
    }
    mkHorse(t, e) {
     return {
@@ -23779,6 +23837,85 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      this.placeAt(n, t.sBack - 11 - r * 5.5 - a % 2 * 1.2, 1.6 + a * 2.1), n.state = "attesa", n.slot = -1, n.started = !1, n.v = 0, n.badT = 0
     }), this.phase = "chiamate", this.callIdx = 0, this.callT = this.t + (this.o.quick ? .3 : 2.5), this.ropeBack = 1, this.ropeFront = 1, this.inviteT = -1, this.alignedFor = 0, this.arrivaEv = 0, this.tol = 0, this.tolDecided = 0, this.wrongT = 0, this.alt = !1, this.solicit = 0, this.alignT = this.t
    }
+   // Prima delle chiamate: i cavalli scendono dai box allo spiazzo, entrano in pista uno alla volta, fanno un giro al trotto e vanno al tondino
+   startGiro() {
+    let t = this.T,
+     sE = t.sFront + 6,
+     W = t.at(sE).w,
+     [ax, az] = t.world(sE, W),
+     [bx, bz] = t.world(sE, W + 1),
+     ux = bx - ax,
+     uz = bz - az,
+     ul = Math.hypot(ux, uz) || 1;
+    ux /= ul, uz /= ul;
+    let at = (d, q) => [ax + ux * d - uz * q, az + uz * d + ux * q],
+     ord = this.rng.shuffle(this.hs.map(e => e.i)),
+     [ex, ez] = t.world(sE, W - 1.4);
+    ord.forEach((e, i) => {
+     let n = this.hs[e],
+      c = n.e.contrada >= 0 ? n.e.contrada : e,
+      [x, z] = at(44.3, (c - 5.5) * 3.35);
+     n.x = x, n.z = z, n.h = Math.atan2(-uz, -ux), n.v = 0, n.state = "box", n.mem.giro = {
+      t0: 1 + i * 2.2,
+      prev: i ? ord[i - 1] : -1,
+      lane: 2.2 + i % 3 * 1.7,
+      run: 0,
+      s0: sE,
+      tot: t.wrap(t.sBack - 27 - sE),
+      wp: [at(42.5, 0), at(21, 0), at(7, 0), [ex, ez]],
+      k: 0
+     }, this.reproject(n)
+    }), this.phase = "giro", this.ev("giro", "Le contrade escono dai box: discesa, spiazzo, un giro di pista e poi il tondino")
+   }
+   endGiro(t) {
+    let e = this.T;
+    for (let i of this.hs)
+     if (i.state === "box" || i.state === "giro") {
+      let n = this.order.indexOf(i.i),
+       r = Math.floor(n / 4),
+       a = n % 4;
+      this.placeAt(i, e.sBack - 11 - r * 5.5 - a % 2 * 1.2, 1.6 + a * 2.1), i.state = "attesa"
+     } this.phase = "chiamate", this.callIdx = 0, this.callT = this.t + (t ? 1.5 : 2.5), this.ev("tondino", "Tutti al tondino: il mossiere comincia a chiamare")
+   }
+   giroWalk(t, e) {
+    let n = this.T,
+     g = t.mem.giro;
+    if (this.t < g.t0) {
+     t.v *= .9, this.gait(t, t.v, e);
+     return
+    }
+    if (t.state === "box") {
+     // esce dal box, prende la discesa e attraversa lo spiazzo fino al varco
+     let [qx, qz] = g.wp[g.k],
+      o = qx - t.x,
+      l = qz - t.z,
+      c = Math.hypot(o, l),
+      last = g.k === g.wp.length - 1,
+      A = g.prev >= 0 ? this.hs[g.prev] : null,
+      vt = Math.min(g.k ? 4 : 2.2, .9 + c * .5);
+     A && A.state === "box" && Math.hypot(A.x - t.x, A.z - t.z) < 5 && (vt = Math.min(vt, .3));
+     t.h += Zn(Math.atan2(l, o), t.h) * Math.min(1, e * 2.6), t.v += (vt - t.v) * Math.min(1, e * 2), t.x += Math.cos(t.h) * t.v * e, t.z += Math.sin(t.h) * t.v * e, this.gait(t, t.v, e), this.reproject(t), c < (last ? 1.3 : 2) && (last ? (t.state = "giro", g.run = 0, g.d0 = n.at(g.s0).w - 1.4) : g.k++);
+     return
+    }
+    let left = g.tot - g.run,
+     vt = left < 26 ? Math.max(2, 1.8 + left * .25) : 8,
+     A = null,
+     gap = 1 / 0;
+    // distanza dal cavallo che precede davvero in pista (l'ordine di uscita dai box pu\xF2 cambiare)
+    for (let o of this.hs) {
+     if (o === t || o.state !== "giro") continue;
+     let q = o.mem.giro.run - g.run;
+     q > 0 && q < gap && (gap = q, A = o)
+    }
+    A && gap < 10 && (vt = Math.min(vt, Math.max(0, A.v * (gap - 4) / 6)))
+    t.v += (vt - t.v) * Math.min(1, e * 1.3), g.run += t.v * e;
+    let s = n.wrap(g.s0 + g.run),
+     f = Math.min(1, g.run / 22),
+     d = g.d0 + (g.lane - g.d0) * f * f * (3 - 2 * f),
+     [x, z] = n.world(s, d),
+     a = n.at(s);
+    t.x = x, t.z = z, t.h = Math.atan2(a.tz, a.tx), this.gait(t, t.v, e), this.reproject(t), left <= 0 && (t.state = "attesa", t.mem.ang = void 0)
+   }
    tick(t) {
     let e = kt.dt;
     if (this.t += e, this.step++, t && this.player >= 0 && !this.hs[this.player].aiCtl && (this.hs[this.player].ctrl = t), this.step % 6 === 0)
@@ -23801,7 +23938,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     for (let i of this.hs) i.lastNoseS = i.s + kt.nose * Math.cos(i.phi);
     for (let i of this.hs) this.physics(i, e);
     this.collide();
-    for (let i of this.hs) this.boundaries(i);
+    for (let i of this.hs) i.state !== "box" && this.boundaries(i);
     this.phase === "invito" && this.crossing(), this.finishCheck(e), this.step % this.recEvery === 0 && this.record()
    }
    aligned(t) {
@@ -23826,6 +23963,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    }
    mossa(t) {
     let e = this.T;
+    if (this.phase === "giro") {
+     this.hs.every(i => i.state === "attesa") && this.endGiro();
+     return
+    }
     this.phase === "invito" && this.aligned(!0) && (this.lastAlT = this.t);
     if (this.phase === "chiamate") {
      let pv = this.callIdx > 0 ? this.hs[this.order[this.callIdx - 1]] : null;
@@ -24010,6 +24151,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      u = -Math.sin(t.h) * l.nx + Math.cos(t.h) * l.nz > 0 ? 1 : -1,
      d = t.scosso ? null : t.e.jockey,
      h = d ? (d.mossa + d.freddezza) / 2 : .3;
+    if (t.state === "box" || t.state === "giro") {
+     t.prevPhase = t.phase, this.giroWalk(t, e);
+     return
+    }
     if (t.prevPhase = t.phase, t.state === "attesa" || t.state === "chiamato") {
      this.nerv(t, e, .07 + .1 * (1 - n.pazienza) * (1 - .4 * (d?.nervosi ?? 0)), .08, !1);
      this.walk(t, e, c);
@@ -24271,6 +24416,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      for (let r = n + 1; r < t.length; r++) {
       let a = t[n],
        o = t[r];
+      if (a.state === "box" || o.state === "box") continue;
       let pa = a.state === "posizionato" ? 3 : a.state === "chiamato" ? 4 + ((a.mem.calledT ?? 0) < (o.mem.calledT ?? 1e9) ? 3 : 0) : 1,
        po = o.state === "posizionato" ? 3 : o.state === "chiamato" ? 4 + ((o.mem.calledT ?? 0) < (a.mem.calledT ?? 1e9) ? 3 : 0) : 1,
        ga = a.state === "chiamato" && this.t < (a.mem.ghost ?? -1) && o.state === "attesa" && o.i !== this.player || o.state === "chiamato" && this.t < (o.mem.ghost ?? -1) && a.state === "attesa" && a.i !== this.player;
@@ -24339,6 +24485,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     return t.concat(e)
    }
    record() {
+    if (this.phase === "giro") return;
     if (this.phase === "corsa" && this.step % 30 === 0 && this.rankHist.push({
       t: this.t - this.dropT,
       r: this.ranking()
@@ -24972,7 +25119,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
   cura: [0, 4, 10],
   resa: [0, .17, .34],
   doping: 20,
-  multa: 30,
+  multa: 10,
   scoperta: .75
  };
  function dopa(h) {
@@ -25001,7 +25148,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
    player: c,
    captain: !r.playerDrives,
    assisted: s.d.assistita,
-   label: n
+   label: n,
+   giro: !!r.giro
   })
  }
 
@@ -26786,6 +26934,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      let h = n[d],
       f = d === r,
       p = Kn(e, "prova", h, h, `${t+1}\xAA prova \xB7 ${d+1}\xAA batteria`, {
+     giro: !0,
        playerDrives: f && u
       });
      if (f ? await this.raceLive(p, {
@@ -26888,6 +27037,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      ...e.d.piano
     }));
     let l = Kn(e, "batteria", n, null, a, {
+     giro: !0,
      sunday: !0,
      energy: n.map(u => e.d.domenica.energia[u]),
      playerDrives: r && o
@@ -27011,6 +27161,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      key: "Invio"
     }], "side");
     let a = Kn(t, "finale", e, null, "Finale", {
+     giro: !0,
      sunday: !0,
      energy: n,
      playerDrives: i && r
@@ -27077,7 +27228,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       costo: BOXC.cura[k]
      }, C.d.budget -= mine.costo;
      if (cash() >= BOXC.doping) {
-      let dp = await this.ui.ask("Una dose prima della finale?", `<p>Nel box qualcuno ti propone una sostanza: il cavallo parte pi\xF9 forte e tiene una velocit\xE0 di punta pi\xF9 alta, ma \xE8 pi\xF9 nervoso e cala prima nel secondo giro.</p><p>Costa <b>${eur(BOXC.doping)}</b>. Dopo la finale il vincitore va sempre al controllo antidoping, e altre due finaliste vengono sorteggiate. Se il controllo \xE8 positivo la contrada perde il Palio e paga una multa di ${eur(BOXC.multa)}.</p>`, [{
+      let dp = await this.ui.ask("Una dose prima della finale?", `<p>Nel box qualcuno ti propone una sostanza: il cavallo parte pi\xF9 forte e tiene una velocit\xE0 di punta pi\xF9 alta, ma \xE8 pi\xF9 nervoso e cala prima nel secondo giro.</p><p>Costa <b>${eur(BOXC.doping)}</b>. Dopo la finale il vincitore va sempre al controllo antidoping, e altre due finaliste vengono sorteggiate. Se il controllo \xE8 positivo la contrada paga una multa di ${eur(BOXC.multa)}; l'ordine d'arrivo resta valido.</p>`, [{
        id: "no",
        label: "No, corriamo puliti",
        primary: !0,
@@ -27110,11 +27261,11 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      caught
     };
     for (let c of caught) c === C.me ? C.d.budget -= BOXC.multa : K && (K[c] = Math.max(0, K[c] - BOXC.multa));
-    caught.length && (C.d.palioResult = [...res.filter(c => !caught.includes(c)), ...caught], C.d.vincitore = C.d.palioResult[0], C.d.squalificate = caught), C.save(), csSave(C);
-    let lst = tested.map(c => `<tr><td>${Be(c)}</td><td>${caught.includes(c)?"<b>positivo \u2014 squalificata</b>":"negativo"}</td></tr>`).join(""),
-     msg = caught.includes(old) ? `<p>Il controllo sul cavallo di ${ht(Et[old].nome)} \xE8 positivo: la vittoria viene revocata. Il Palio va a <b>${ht(Et[C.d.vincitore].nome)}</b>.</p>` : caught.length ? "<p>Una finalista sorteggiata \xE8 risultata positiva: perde il piazzamento e paga la multa.</p>" : "<p>Tutti i controlli sono negativi: l'ordine d'arrivo resta quello.</p>",
+    C.save(), csSave(C);
+    let lst = tested.map(c => `<tr><td>${Be(c)}</td><td>${caught.includes(c)?`<b>positivo \u2014 multa ${eur(BOXC.multa)}</b>`:"negativo"}</td></tr>`).join(""),
+     msg = caught.includes(old) ? `<p>Il controllo sul cavallo di ${ht(Et[old].nome)} \xE8 positivo: la contrada paga una multa di ${eur(BOXC.multa)}, ma il Palio resta suo.</p>` : caught.length ? `<p>${caught.length===1?"Una finalista sorteggiata \xE8 risultata positiva":"Alcune finaliste sorteggiate sono risultate positive"}: multa di ${eur(BOXC.multa)}. L'ordine d'arrivo non cambia.</p>` : "<p>Tutti i controlli sono negativi.</p>",
      me = box[C.me]?.doping && !caught.includes(C.me) ? tested.includes(C.me) ? "<p class=\"dim\">Il tuo cavallo era dopato ma il controllo non l'ha rilevato. \xC8 andata bene, stavolta.</p>" : "<p class=\"dim\">Il tuo cavallo era dopato, ma non sei stato sorteggiato per il controllo.</p>" : "";
-    await this.ui.ask("Controllo antidoping", `${msg}<table><tr><th>Contrada</th><th>Esito</th></tr>${lst}</table>${me}${caught.includes(C.me)?`<p>Multa: ${eur(BOXC.multa)}.</p>`:""}`, [{
+    await this.ui.ask("Controllo antidoping", `${msg}<table><tr><th>Contrada</th><th>Esito</th></tr>${lst}</table>${me}`, [{
      id: "ok",
      label: "Avanti",
      primary: !0,
@@ -27325,6 +27476,8 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
       v = hb + (tkNear ? `<button type="button" data-k="t" class="pri">Parla con ${ht(tkNear.e.label)}<kbd>T</kbd></button>` : "") + (p && p !== r && !t.deals[p.i] && t.phase !== "nulla" && t.phase !== "uscita" ? `<button type="button" data-k="r">Rincorsa: ${ht(p.e.label)}<kbd>R</kbd></button>` : "");
      v !== tkTxt && (tk.innerHTML = tkTxt = v)
     };
+    let giroSkip = t.phase === "giro" ? 1 : 0;
+    giroSkip && this.skipBtn(!0).then(() => t.phase === "giro" && t.endGiro(!0));
     await new Promise(h => {
      this.runner = f => {
       if (!this.paused && this.inp.pressed("pausa") && this.pause(t).then(g => {
@@ -27335,7 +27488,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        rhythm: Math.max(this.inp.rhythm, this.inp.pad.rhythm, this.inp.touch.rhythm),
        rein: Math.max(this.inp.rein, this.inp.pad.rein, this.inp.touch.rein)
       };
-      this.view.look = this.inp.look, a += f * c;
+      this.view.look = this.inp.look, a += f * c * (t.phase === "giro" ? 2 : 1), giroSkip && t.phase !== "giro" && (giroSkip = 0, ot("#skip").className = "");
       let v = 0;
       for (; a >= kt.dt && v < 40;) t.tick(e.drive ? p : void 0), i.snap(), a -= kt.dt, v++, this.sounds(t);
       for (i.alpha = Math.min(1, a / kt.dt); o < t.events.length; o++) this.event(t, t.events[o]);
@@ -27784,6 +27937,10 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      case "segnale":
       i && i.i === t.player && (this.ui.sub("Rincorsa", e.text, "scoppio"), this.ui.toast("ORA! La rincorsa sta entrando", 1600));
       break;
+     case "giro":
+     case "tondino":
+      this.ui.sub("Mossiere", e.text);
+      break;
      case "finta":
       t.player >= 0 && t.player !== t.rincorsa && this.ui.sub("Piazza", "Finta della rincorsa! Tieni fermo il cavallo");
       break;
@@ -27844,6 +28001,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
      st = "";
     if (t.phase !== "corsa" && t.phase !== "finita") {
      let f = {
+      giro: "Giro di pista",
       chiamate: "Chiamate ai canapi",
       allineamento: "Allineamento",
       invito: "Rincorsa invitata",
@@ -28143,6 +28301,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     let t = xi.create(10, +new URLSearchParams(location.search).get("seed") || 42);
     t.temporary = !0, t.d.assign = t.rng.shuffle(t.d.horses.map(n => n.id)).slice(0, 12), t.d.assignOrder = [...Array(12).keys()], Tn(t), this.C = t;
     let i = Kn(t, "batteria", [10, 5, 6, 0, 1, 2], null, "Batteria di prova", {
+     giro: /[?&]giro=1/.test(location.search),
      playerDrives: !1
     });
     window.RACE = i, window.ready = !0, await this.raceLive(i, {
