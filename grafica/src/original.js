@@ -22861,7 +22861,13 @@ vCoat=position;`), w.fragmentShader = `varying vec3 vCoat;
      if (b.jockey) {
       let y = this.cam === "soggettiva" && m === this.follow;
       b.jockey.torso.visible = !0, b.jockey.head.visible = !y, b.jockey.torso.children.forEach(z => z !== b.jockey.armL && z !== b.jockey.armR && z !== b.jockey.head && (z.visible = !y))
-     } this.cam === "soggettiva" && i.rotateZ(Math.max(-.12, Math.min(.12, n.v * n.v * n.k / 9.81 * .35)) + .015 * Math.sin(n.phase * 6.28)), Math.abs(i.fov - g) > .1 && (i.fov += (g - i.fov) * Math.min(1, t * 4 + (e ? 1 : 0)), i.updateProjectionMatrix())
+     }
+    for (let [m, b] of this.views.entries()) {
+     if (!b.root) continue;
+     let near = this.cam === "soggettiva" && m !== this.follow && Math.hypot(b.root.position.x - i.position.x, b.root.position.z - i.position.z) < 1.05;
+     near ? b.root.visible && (b.root.visible = !1, b.fpHid = 1) : b.fpHid && (b.root.visible = !0, b.fpHid = 0)
+    }
+    this.cam === "soggettiva" && i.rotateZ(Math.max(-.12, Math.min(.12, n.v * n.v * n.k / 9.81 * .35)) + .015 * Math.sin(n.phase * 6.28)), Math.abs(i.fov - g) > .1 && (i.fov += (g - i.fov) * Math.min(1, t * 4 + (e ? 1 : 0)), i.updateProjectionMatrix())
    }
   };
 
@@ -26279,19 +26285,22 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
     }
    }
    async frReveal(T, D, rows, B) {
-    let o = this.ui.panel(`<h2>${T}</h2><p class="dim">${D}</p><div style="overflow:auto"><table id="frt"></table></div><div class="btns"><button class="pri" id="frgo" disabled>${B}</button><button id="frsk">Mostra tutto</button></div>`, "panel talkpanel"),
+    let o = this.ui.panel(`<h2>${T}</h2><p class="dim">${D}</p><div class="frwrap" style="overflow:auto"><table id="frt"></table></div><div class="btns"><button class="pri" id="frgo" disabled>${B}</button><button id="frsk">Mostra tutto</button></div>`, "panel talkpanel revealp"),
      tb = ot("#frt", o),
      gb = ot("#frgo", o),
      k = 0,
      done = !1,
+     go = new Promise(f => gb.onclick = f),
      show = () => {
-      tb.innerHTML = rows.slice(0, k).join(""), k >= rows.length && (gb.disabled = !1, done = !0)
+      tb.innerHTML = rows.slice(0, k).join(""), k >= rows.length && (gb.disabled = !1, done = !0);
+      let w = tb.parentElement;
+      w && (w.scrollTop = w.scrollHeight)
      };
     ot("#frsk", o).onclick = () => {
      k = rows.length, show()
     };
     for (; k < rows.length && !done;) k++, show(), await new Promise(f => setTimeout(f, 650));
-    k = rows.length, show(), await new Promise(f => gb.onclick = f), this.ui.clear()
+    k = rows.length, show(), await go, this.ui.clear()
    }
    async sponsor() {
     let t = this.C,
@@ -27414,7 +27423,7 @@ float f = (1.6 - position.y)/3.2; transformed.z += sin(uTime*1.7 + position.y*1.
        v = k.wrapDelta(k.sFront - (i.s + kt.nose)),
        g = t.badness(i) < 1;
       u = `<div class="hint" style="background:${g?"rgba(40,120,50,.85)":""}">Posto ${i.slot+1} di ${t.nCanapo}${i.richiami?` \u00B7 richiami ${i.richiami}/3`:""} \u00B7 ${g?"In posizione":Math.abs(p)>.9?p>0?"Troppo all'esterno: rientra":"Troppo verso la corda: esci":v<.05?"Appoggiato al canapo: richiama":v>2.4?"Troppo indietro":"Raddrizza il cavallo"}</div>`
-     } else e.drive && i.state === "rincorsa" ? u = `<div class="hint">${t.phase==="invito"?t.alt?"Ferma! Allineamento non valido":t.aligned(!0)?"Entra ora \xB7 tieni Ritmo o \u2191":"Aspetta che si allineino":"Attendi l'invito del mossiere"}</div>` : e.drive && i.state === "chiamato" ? u = `<div class="hint">Chiamata: entra passando a sinistra del paletto, poi vai al posto ${i.slot+1}</div>` : e.drive && i.state === "attesa" ? u = '<div class="hint">Tondino dietro i canapi \u00B7 affiancati a una contrada per trattare (T)</div>' : e.drive && i.state === "corsa" && !i.started && (u = '<div class="hint">Via! Chiedi ritmo</div>');
+     } else e.drive && i.state === "rincorsa" ? u = `<div class="hint">${t.phase==="invito"?t.alt?"Ferma! Allineamento non valido":t.aligned(!0)?"Entra ora \xB7 tieni Ritmo o \u2191":"Aspetta che si allineino":"Attendi l'invito del mossiere"}</div>` : e.drive && i.state === "chiamato" ? u = `<div class="hint">Chiamata: entra passando a sinistra del paletto, poi vai al posto ${i.slot+1}</div>` : e.drive && i.state === "attesa" ? u = `<div class="hint">Tondino dietro i canapi \u00B7 affiancati a una contrada per trattare${matchMedia("(pointer: coarse)").matches?"":" (T)"}</div>` : e.drive && i.state === "corsa" && !i.started && (u = '<div class="hint">Via! Chiedi ritmo</div>');
      e.drive && i.state === "posizionato" && (u += '<div class="hint">T: tratta con chi ti sta accanto \xB7 Nerbo: nerba il cavallo vicino (rischi richiami)</div>');
      u = `<div class="hbox" style="margin-top:6px"><div class="acc"><div class="lab">MOSSA</div><div class="big" style="font-size:20px">${f}</div></div></div>` + u
     }

@@ -26,3 +26,15 @@
 - L'hosting degli artifact non serve .glb, .ktx2 e .hdr. src/load.js prova prima il file binario e, se manca, carica `<nome>.b64.txt` (stesso contenuto, codificato in base64). Test locale senza binari: horse, rider e sky caricati, fallback vuoto.
 - Il decodificatore zstd incorporato come data: URI impediva la revisione di game.js. Ora è un file separato: assets/zstddec.wasm (src/build.py, externalize).
 - Link: stato «non fallisce per nessuno».
+
+## Check iPhone orizzontale (16 dic, 09:00) — 844×390 emulato
+Percorsi completi controllati: menu, Impostazioni, Albo d'oro, Comandi, Finale rapida, Prova la mossa, Nuovo Palio (22 schermate, dal Cencio alla finale) e corsa in prima persona. Nessun errore JS.
+Correzioni:
+- Molti pannelli erano più alti dello schermo: i pulsanti (Avanti, Chiudi, Consegna…) finivano sotto il bordo. Ora la barra dei pulsanti resta fissa in basso nel pannello.
+- I pannelli rispettano le aree sicure (notch e barra home) in orizzontale.
+- Estrazione e tratta della Finale rapida: l'elenco scorre dentro il pannello. Un tocco su «Alla tratta»/«Ai fantini» subito dopo «Mostra tutto» veniva ignorato: corretto.
+- Su touch spariscono le scorciatoie da tastiera (Invio, Escape, 1–4, S, «(T)»).
+- Avvisi in alto al centro, più piccoli, in orizzontale: non coprono più i pulsanti di gioco.
+- In prima persona un cavallo che si sovrappone alla telecamera viene nascosto: la testa del fantino vicino non riempie più lo schermo.
+- Etichette Linea/Ritmo con ombra per leggerle sopra la staccionata bianca.
+equality.py dopo le correzioni: IDENTICAL True.
