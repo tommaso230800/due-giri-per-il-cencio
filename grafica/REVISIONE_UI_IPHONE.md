@@ -69,3 +69,9 @@ Per misurare sul telefono: apri l'indirizzo con `?diag=1`, sia da Safari sia dal
 | iPhone 16 Pro, iPhone 12 Pro, Safari, icona Home, sospensione, zoom testo | **non verificato** (solo emulazione Chromium) | — |
 | FPS e P95 su iPhone 12 Pro e su PC con GPU | **non misurati** (SwiftShader non è rappresentativo) | misurabili con `?diag=1` |
 | Aree sicure | **emulate**: env() sostituito da variabili nella copia di prova | `tools/mkemu.py` |
+
+## 7. Cavalli: confronto con dati reali (metodo mango-gamedev)
+
+- Dati con fonti e test in `grafica/design/mezzosangue/` (json, plan.py, test_plan.py, misure_16dic.json).
+- **Galoppo:** a 14 m/s il gioco fa 2,03–2,24 falcate/s, lunghe 6,3–6,9 m, con appoggio del 22–28%. È entro il 12% dei purosangue misurati in gara: nessuna modifica.
+- **Altezza al garrese:** era 1,63–1,81 m. Ridotta del 4% (src/horse.js): ora è 1,57–1,70 m, come gli anglo-arabi (1,58–1,70 m). Il fantino e la visuale dalla sella seguono il cavallo.

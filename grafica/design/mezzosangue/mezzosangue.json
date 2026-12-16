@@ -13,7 +13,7 @@
  },
  "game": {
   "model_withers_local_m": {"value": 1.72, "source": "misurato sul GLB V2 (profilo superiore del corpo, livello 0)"},
-  "scale_y_range": {"min": 0.95, "max": 1.05, "source": "src/horse.js riga 272"},
+  "scale_y_range": {"min": 0.912, "max": 0.989, "source": "src/horse.js: k=0.96 per (0.95..1.03), deciso il 16/12/2026"},
   "gait_frequency_rule": "1.7 + 0.03 * v falcate per unità di 'falcata' (src/original.js, gait)"
  },
  "arbitrary": ["scale_y_range", "gait_frequency_rule"],

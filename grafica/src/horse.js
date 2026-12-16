@@ -269,7 +269,8 @@ class RaceHorse {
   };
   this.skin=skeleton(art.horse,['Equus'],this.coat);this.b=this.skin.bones;
   this.body=this.b.Trunk;this.neck=this.b.Neck;this.head=this.b.Poll;
-  this.root.scale.set(.96+h.falcata*.04+h.id*53%7/100,.95+h.id*37%11/100,.94+h.tenuta*.1);
+  // -4%: garrese 1,57-1,70 m (media 1,64), come gli anglo-arabi da Palio (design/mezzosangue)
+  const k=.96;this.root.scale.set(k*(.96+h.falcata*.04+h.id*53%7/100),k*(.95+h.id*37%11*.008),k*(.94+h.tenuta*.1));
   this.root.add(this.skin.root,zx());this.wind={value:new st};
   this.mane=Ut(Pe('crestHair',()=>hair(false)),lockMaterial(tone.crin,this.wind,false),-.55,-1.43,0);
   this.tail=Ut(Pe('dockHair',()=>hair(true)),lockMaterial(tone.crin,this.wind,true));
